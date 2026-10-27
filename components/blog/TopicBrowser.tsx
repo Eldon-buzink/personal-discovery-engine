@@ -66,7 +66,7 @@ function FacetLibrary({ groups }: { groups: FacetGroup[] }) {
       <div className="facet-cols" style={{ display: 'grid', gridTemplateColumns: 'repeat(5, minmax(0, 1fr))', gap: '28px 24px' }}>
         {groups.map(g => (
           <div key={g.domain}>
-            <div style={{ fontSize: 13, color: blogCharcoalSoft, paddingBottom: 10, borderBottom: `1px solid ${blogLine}`, marginBottom: 4 }}>{g.domain}</div>
+            <div style={{ fontSize: 13, color: blogCharcoalSoft, paddingBottom: 10, borderBottom: `1px solid ${blogLine}`, marginBottom: 4 }}>{topicLabel(g.domain)}</div>
             <ul style={{ listStyle: 'none', margin: 0, padding: 0 }}>
               {g.facets.map(f => (
                 <li key={f.facetId}>
