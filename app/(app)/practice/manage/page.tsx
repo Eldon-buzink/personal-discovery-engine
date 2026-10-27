@@ -168,6 +168,11 @@ export default function ManagePracticePage() {
           for why. No-op below 448px. */}
       <div className="w-full max-w-md flex flex-col" style={{ minHeight: '100vh' }}>
       <div style={{ padding: '48px 28px 0 28px', display: 'flex', flexDirection: 'column', gap: 6 }}>
+        {/* A way back at the top, as on the check-in screen: with every
+            revealed trait listed, Done is far below the fold. */}
+        <Link href="/practice" className="font-sans text-meta text-muted" style={{ display: 'inline-flex', alignItems: 'center', gap: 6, minHeight: 44, marginBottom: 6 }}>
+          ← Your practice
+        </Link>
         <p className="font-sans text-meta text-muted">
           Manage your practice
         </p>
