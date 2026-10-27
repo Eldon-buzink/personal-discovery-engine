@@ -20,7 +20,7 @@ import type { PatternContent as CardContent } from "./types";
  *
  * Two tones, matching the rest of Bearing's copy voice (direct, warm, no
  * hype):
- *   - Targeted: "Your Cooperation and Orderliness came through strongly —
+ *   - Targeted: "Cooperative and Orderly stand out in your answers. It's
  *     worth seeing how that shows up in how you work."
  *   - Fallback: "You've covered good ground — this one rounds out the
  *     picture."
@@ -189,7 +189,7 @@ export function suggestNextBranch(
       branch: top.branch,
       isTargeted: true,
       contributingFacets: top.facets,
-      reason: buildTargetedReason(top.branch, top.facets),
+      reason: buildTargetedReason(top.branch, top.facets, patternContents),
     };
   }
 
@@ -237,13 +237,17 @@ export function suggestQualifyingBranches(
       branch: b.branch,
       contributingFacets: b.facets,
       score: b.total,
-      reason: buildTargetedReason(b.branch, b.facets),
+      reason: buildTargetedReason(b.branch, b.facets, patternContents),
     }));
 }
 
-function buildTargetedReason(branch: Branch, facets: string[]): string {
-  const facetList = formatFacetList(facets.slice(0, 2)); // cap at 2 for readable copy
-  return `Your ${facetList} came through strongly. It's worth seeing how that shows up in ${branchContext(branch)}.`;
+// Names the person's own trait words, never the science names (the facet id
+// only if a trait has no word).
+function buildTargetedReason(branch: Branch, facets: string[], patternContents: PatternContent[]): string {
+  const word = (f: string) => patternContents.find((p) => p.facet === f)?.traitWord || f;
+  const words = facets.slice(0, 2).map(word); // cap at 2 for readable copy
+  const lead = words.length === 1 ? `${words[0]} stands out` : `${words[0]} and ${words[1]} stand out`;
+  return `${lead} in your answers. It's worth seeing how that shows up in ${branchContext(branch)}.`;
 }
 
 export function branchContext(branch: Branch): string {
@@ -259,11 +263,6 @@ export function branchContext(branch: Branch): string {
     case "environment":
       return "the conditions you do your best in";
   }
-}
-
-function formatFacetList(facets: string[]): string {
-  if (facets.length === 1) return facets[0];
-  return `${facets[0]} and ${facets[1]}`;
 }
 
 function pickFallbackReason(branch: Branch): string {
