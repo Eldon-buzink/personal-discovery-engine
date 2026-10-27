@@ -43,7 +43,7 @@ export function positionSentence(t: EvidenceTrait): string {
   const w = facetTraitWords(t.facet)!
   const band = t.direction
   const where = band === 'mid' ? 'in the middle' : `near the ${w[band]} end`
-  return `[LAB COPY] This line runs from ${w.low} to ${w.high}. Your answers put you ${where}.`
+  return `This line runs from ${w.low} to ${w.high}. Your answers put you ${where}.`
 }
 
 /** A quiet hairline with the blob at the user's end (or the middle) and the two end words under it. */
@@ -51,7 +51,7 @@ export function Track({ t, hue }: { t: EvidenceTrait; hue: Colour }) {
   const w = facetTraitWords(t.facet)!
   const band = t.direction
   return (
-    <div role="img" aria-label={positionSentence(t).replace('[LAB COPY] ', '')} style={{ position: 'relative', width: '100%', maxWidth: 360, margin: '6px auto 0' }}>
+    <div role="img" aria-label={positionSentence(t)} style={{ position: 'relative', width: '100%', maxWidth: 360, margin: '6px auto 0' }}>
       <div style={{ position: 'relative', height: 28 }}>
         <div style={{ position: 'absolute', left: 13, right: 13, top: '50%', height: 1, background: hair }} />
         <div style={{ position: 'absolute', top: 1, left: `calc(${POS[band]}% - ${(POS[band] / 100) * 26}px)` }}><Blob t={t} hue={hue} /></div>
@@ -70,12 +70,12 @@ const rowBtn: React.CSSProperties = { display: 'flex', flexDirection: 'column', 
 export function MultiRows<T extends EvidenceTrait>({ traits, hueOf, onPick }: { traits: T[]; hueOf: (t: T) => Colour; onPick?: (facet: string) => void }) {
   return (
     <>
-      <p style={{ ...type.body, color: soft, margin: 0 }}>[LAB COPY] This is based on {traits.length} of your traits, from your answers.</p>
-      <p style={{ ...type.body, color: soft, margin: '4px 0 18px' }}>[LAB COPY] Each trait runs between two ends. Your answers put you near one end or in the middle.</p>
+      <p style={{ ...type.body, color: soft, margin: 0 }}>This comes from {traits.length} of your traits.</p>
+      <p style={{ ...type.body, color: soft, margin: '4px 0 18px' }}>Each trait runs between two ends. Your answers put you near one end or in the middle.</p>
       <ul style={{ listStyle: 'none', margin: 0, padding: 0 }}>
         {traits.map((t) => (
           <li key={t.facet} style={sep}>
-            <button type="button" className="evr-row" style={rowBtn} onClick={() => onPick?.(t.facet)} aria-label={`${t.word}. ${positionSentence(t).replace('[LAB COPY] ', '')} Open this trait.`}>
+            <button type="button" className="evr-row" style={rowBtn} onClick={() => onPick?.(t.facet)} aria-label={`${t.word}. ${positionSentence(t)} Open this trait.`}>
               <span style={{ ...type.traitWord, fontSize: 18, color: ink }}>{t.word}</span>
               <Track t={t} hue={hueOf(t)} />
             </button>
@@ -92,7 +92,7 @@ export function SingleBody({ t, hue, responses, hasAnswers = true }: { t: Eviden
   const answers = data?.sensitive ? [] : data?.answers ?? []
   return (
     <>
-      <p style={{ ...type.body, color: soft, margin: '0 0 18px' }}>[LAB COPY] This is based on {data?.itemCount ?? 4} statements you answered.</p>
+      <p style={{ ...type.body, color: soft, margin: '0 0 18px' }}>This comes from {data?.itemCount ?? 4} statements you answered.</p>
       <div style={{ ...sep, paddingTop: 16 }}>
         <span style={{ ...type.traitWord, fontSize: 20, color: ink }}>{t.word}</span>
         <Track t={t} hue={hue} />

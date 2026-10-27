@@ -219,7 +219,7 @@ export function PaidFirstSection({ traits, responses, relationships, insightFor,
           </>
         ) : renderPending(first)}
         <button type="button" className="pf-pill" onClick={() => select(first.facet)}>Open {first.word}</button>
-        {traits.length < 30 && <p style={{ ...type.meta, margin: '14px 0 0' }}>[LAB COPY] Based on the {traits.length} traits you have so far.</p>}
+        {traits.length < 30 && <p style={{ ...type.meta, margin: '14px 0 0' }}>Based on the {traits.length} traits you have so far.</p>}
       </div>
     )
   }
@@ -233,17 +233,17 @@ export function PaidFirstSection({ traits, responses, relationships, insightFor,
     return (
       <div className="pf-text">
         <h2 style={{ ...type.traitWord, color: ink, margin: '0 0 2px' }}>{clusterLabel(cl)}</h2>
-        <p style={{ ...type.meta, margin: '0 0 18px' }}>[LAB COPY] {ts.length} of your traits</p>
+        <p style={{ ...type.meta, margin: '0 0 18px' }}>{ts.length} of your traits</p>
         <p style={{ ...type.display4, color: soft, margin: '0 auto 20px', maxWidth: 420 }}>{CLUSTER_LEAD[cl]}</p>
         <p style={{ ...type.body, color: soft, margin: '0 auto 12px', maxWidth: 420 }}>{CLUSTER_ABOUT[cl]}</p>
         <p style={{ ...type.body, color: soft, margin: '0 auto', maxWidth: 420 }}>
-          {lean.length > 0 && <>[LAB COPY] In this group your answers lean most clearly toward {list(lean)}. </>}
-          {mid.length > 0 && <>{lean.length === 0 ? '[LAB COPY] All of these sit near the middle for you: ' : ''}{list(mid)}{lean.length > 0 ? (mid.length === 1 ? ' sits' : ' sit') + ' near the middle.' : '.'} </>}
+          {lean.length > 0 && <>In this group your answers lean most clearly toward {list(lean)}. </>}
+          {mid.length > 0 && <>{lean.length === 0 ? 'All of these sit near the middle for you: ' : ''}{list(mid)}{lean.length > 0 ? (mid.length === 1 ? ' sits' : ' sit') + ' near the middle.' : '.'} </>}
           {CLUSTER_HOW_TO_READ}
         </p>
         {tension && tensionText && (
           <div className="pf-tension">
-            <p style={{ ...type.ui, color: ink, margin: '0 0 4px' }}>[LAB COPY] Where two of these pull apart</p>
+            <p style={{ ...type.ui, color: ink, margin: '0 0 4px' }}>Where two of these pull apart</p>
             <p style={{ ...type.body, color: soft, margin: 0 }}>{tensionText}</p>
             <p style={{ ...type.meta, margin: '4px 0 0' }}>{evidenceSentence(tension)}</p>
           </div>

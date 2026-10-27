@@ -3,7 +3,6 @@
 // title. Cluster names are user-facing labels, never theory names: the
 // Openness-facet cluster is "Ideas and experiences" here (DOMAIN_LABELS in
 // traitOrder.ts still says "Openness" and is used by the live report).
-// Copy marked [LAB COPY] is a working draft that still needs sign-off.
 
 import { DOMAIN_FACETS } from './ring1-questions'
 import { DOMAIN_LABELS } from './traitOrder'
@@ -33,14 +32,14 @@ export const CLUSTER_LEAD: Record<string, string> = {
 
 /** What the group is about, in plain words, from its six facets. */
 export const CLUSTER_ABOUT: Record<string, string> = {
-  Neuroticism: '[LAB COPY] This group is about the harder feelings, like worry, anger and low mood, and how you deal with stress and urges.',
-  Extraversion: '[LAB COPY] This group is about your energy around other people: how quickly you warm up, how much company you want, and how full and lively you like your days.',
-  Openness: '[LAB COPY] This group is about what draws you in: ideas, art and beauty, your own feelings, new experiences, and how you see old rules and traditions.',
-  Agreeableness: '[LAB COPY] This group is about how you deal with people: how much you trust them, how plainly you speak, how you handle conflict, and how much their troubles move you.',
-  Conscientiousness: '[LAB COPY] This group is about how you get things done: how sure you feel, how you keep things in order, how you keep your word, and how you push toward goals.',
+  Neuroticism: 'This group is about the harder feelings, like worry, anger and low mood, and how you deal with stress and urges.',
+  Extraversion: 'This group is about your energy around other people: how quickly you warm up, how much company you want, and how full and lively you like your days.',
+  Openness: 'This group is about what draws you in: ideas, art and beauty, your own feelings, new experiences, and old rules and traditions.',
+  Agreeableness: 'This group is about how you deal with people: how much you trust them, how plainly you speak, how you handle conflict, and how much their troubles move you.',
+  Conscientiousness: 'This group is about how you get things done: how sure you feel, how you keep things in order, how you keep your word, and how you push toward goals.',
 }
 
-export const CLUSTER_HOW_TO_READ = '[LAB COPY] Each trait runs between two ends, and neither end is better. Tap a trait to see where your answers put you.'
+export const CLUSTER_HOW_TO_READ = 'Each trait runs between two ends, and neither end is better. Tap a trait to see where your answers put you.'
 
 /** The line under a trait card's evidence pill and on generated text. */
 export const AI_LINE = 'Written by AI, based on your answers.'
