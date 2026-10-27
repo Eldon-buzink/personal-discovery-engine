@@ -5,6 +5,7 @@ import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import { createClient } from '@/lib/supabase/client'
 import { facetDisplayLabel } from '@/lib/known/miniAssessmentScoring'
+import { practiceName, readReportTraits, traitEndsLine } from '@/lib/known/practiceLabel'
 import ManageRow from '@/components/known/practice/ManageRow'
 import { activateFacet, deactivateFacet } from '@/lib/known/facetActivationClient'
 import { fetchPracticeData, isActive, type PracticeData } from '@/lib/known/practiceData'
@@ -50,6 +51,9 @@ function buildManageRows(data: PracticeData): ManageRow[] {
 
 export default function ManagePracticePage() {
   const router = useRouter()
+  // The person's own trait words, from the report saved in this browser.
+  const [words, setWords] = useState<Map<string, string>>(new Map())
+  useEffect(() => { setWords(readReportTraits().words) }, [])
   const [isLoading, setIsLoading] = useState(true)
   const [userId, setUserId] = useState<string | null>(null)
   const [data, setData] = useState<PracticeData | null>(null)
@@ -188,7 +192,7 @@ export default function ManagePracticePage() {
         <div style={{ margin: '16px 28px 0 28px', padding: '14px 16px', borderRadius: 12, background: '#FFFFFF', border: '1px solid #E5E1D5' }}>
           <p style={{ ...type.ui, margin: '0 0 4px' }}>Suggested from your report</p>
           <p className="font-sans text-charcoal-soft" style={{ ...type.meta, margin: '0 0 10px' }}>
-            {pendingRows.map((f) => facetDisplayLabel(f)).join(', ')}. Nothing is switched on until you start them.
+            {pendingRows.map((f) => practiceName(f, words)).join(', ')}. Nothing is switched on until you start them.
           </p>
           <button type="button" disabled={confirming} onClick={() => confirmPending(rows)} className="font-sans font-medium"
             style={{ ...type.ui, minHeight: 44, padding: '0 16px', borderRadius: 10, border: 0, background: '#262420', color: '#F7F4ED', cursor: 'pointer' }}>
@@ -208,8 +212,8 @@ export default function ManagePracticePage() {
             return (
               <ManageRow
                 key={row.facetId}
-                label={facetDisplayLabel(row.facetId)}
-                sourceLabel={row.sourceLabel}
+                label={practiceName(row.facetId, words)}
+                sourceLabel={words.has(row.facetId) ? `${traitEndsLine(row.facetId)} · ${row.sourceLabel}` : row.sourceLabel}
                 directional={row.directional}
                 active={row.active}
                 busy={isToggling}

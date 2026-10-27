@@ -4,9 +4,10 @@ import { useEffect, useState } from 'react'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import { createClient } from '@/lib/supabase/client'
-import { FACET_DESCRIPTIONS, computeFacetScore } from '@/lib/known/scoring'
-import { orderByStrength, traitStrength } from '@/lib/known/traitOrder'
-import { facetDisplayLabel, MINI_ASSESSMENT_BAND_COPY, type MiniAssessmentBand, type MiniAssessmentFacet } from '@/lib/known/miniAssessmentScoring'
+import { FACET_DESCRIPTIONS } from '@/lib/known/scoring'
+import { orderByStrength } from '@/lib/known/traitOrder'
+import { practiceName, readReportTraits, traitEndsLine } from '@/lib/known/practiceLabel'
+import { MINI_ASSESSMENT_BAND_COPY, type MiniAssessmentBand, type MiniAssessmentFacet } from '@/lib/known/miniAssessmentScoring'
 import PracticeHomeCard from '@/components/known/practice/PracticeHomeCard'
 import { activateFacet } from '@/lib/known/facetActivationClient'
 import {
@@ -53,27 +54,6 @@ async function fetchDirectionalBandCopy(
     if (bandCopy) copyByFacet.set(row.facet_id, bandCopy)
   }
   return copyByFacet
-}
-
-// The user's own words for their traits ("Untroubled" for Anxiety) and how
-// clear-cut each one is, from the report saved in this browser. The practice
-// tables only store facet ids, so on another device this is empty and the
-// list falls back to facet names in their original order.
-function readReportTraits(): { words: Map<string, string>; strength: Map<string, number> } {
-  const words = new Map<string, string>()
-  const strength = new Map<string, number>()
-  try {
-    const s = JSON.parse(localStorage.getItem('known_session') ?? '{}')
-    const answers = new Map<number, number>(
-      (Array.isArray(s.responses) ? s.responses : []).map((r: { questionId: number; value: number }) => [r.questionId, r.value]),
-    )
-    for (const e of Array.isArray(s.patternContents) ? s.patternContents : []) {
-      if (e.branch || !e.facet || !e.traitWord) continue
-      words.set(e.facet, e.traitWord)
-      strength.set(e.facet, traitStrength(computeFacetScore(e.facet, answers)))
-    }
-  } catch {}
-  return { words, strength }
 }
 
 // How many not-yet-active traits to list before "Show all".
@@ -221,7 +201,7 @@ export default function PracticeHomePage() {
           A quick check
         </p>
         <p className="font-display font-normal text-display-3 text-charcoal">
-          {facetDisplayLabel(nudgeTarget.facetId)} hasn&apos;t been landing lately.
+          {practiceName(nudgeTarget.facetId, reportTraits.words)} hasn&apos;t been landing lately.
         </p>
         <p className="font-sans text-body text-charcoal-soft">
           No pressure either way. We&apos;re just checking if this is still the right one to keep active.
@@ -286,7 +266,7 @@ export default function PracticeHomePage() {
             className="font-sans text-body text-charcoal-soft"
             style={{ marginBottom: 20, padding: '12px 16px', borderRadius: 10, background: '#EFEBDF' }}
           >
-            {facetDisplayLabel(justActivatedFacet)} added. {practicePurposeCopy(false)}
+            {practiceName(justActivatedFacet, reportTraits.words)} added. {practicePurposeCopy(false)}
           </p>
         )}
 
@@ -315,6 +295,7 @@ export default function PracticeHomePage() {
                   <PracticeHomeCard
                     key={a.id}
                     facetId={a.facet_id}
+                    label={practiceName(a.facet_id, reportTraits.words)}
                     showBadge={showBadge}
                     bodyCopy={directionalBandCopy.get(a.facet_id) ?? FACET_DESCRIPTIONS[a.facet_id] ?? ''}
                     stageLine={stageLine}
@@ -348,7 +329,7 @@ export default function PracticeHomePage() {
                   >
                     <div>
                       <div className="font-sans font-medium text-ui text-charcoal">
-                        {facetDisplayLabel(a.facet_id)}
+                        {practiceName(a.facet_id, reportTraits.words)}
                       </div>
                       <div className={`font-sans text-meta ${ready ? 'font-medium text-charcoal' : 'text-muted'}`} style={{ marginTop: 2 }}>
                         {ready ? 'Your weekly read is ready' : 'Weekly read and 4-week report'}
@@ -408,16 +389,16 @@ export default function PracticeHomePage() {
                     <div
                       className={reportTraits.words.has(facetId) ? 'font-trait italic font-semibold text-display-4 text-charcoal' : 'font-sans font-medium text-ui text-charcoal'}
                     >
-                      {reportTraits.words.get(facetId) ?? facetDisplayLabel(facetId)}
+                      {practiceName(facetId, reportTraits.words)}
                     </div>
                     <div className="font-sans text-meta text-muted" style={{ marginTop: 2 }}>
-                      {reportTraits.words.has(facetId) ? facetDisplayLabel(facetId) : 'From your report'}
+                      {reportTraits.words.has(facetId) ? traitEndsLine(facetId) : 'From your report'}
                     </div>
                   </div>
                   <button
                     onClick={() => handleActivateCandidate(facetId)}
                     disabled={activatingFacet === facetId}
-                    aria-label={`Activate ${reportTraits.words.get(facetId) ?? facetDisplayLabel(facetId)}`}
+                    aria-label={`Activate ${practiceName(facetId, reportTraits.words)}`}
                     className="font-sans"
                     style={{ fontSize: 20, color: '#8C8A83', fontWeight: 300, flexShrink: 0, minWidth: 44, minHeight: 44, background: 'none', border: 'none', cursor: 'pointer' }}
                   >

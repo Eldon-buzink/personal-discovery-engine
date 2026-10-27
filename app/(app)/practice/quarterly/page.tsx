@@ -23,7 +23,7 @@ import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import { format } from 'date-fns'
 import { createClient } from '@/lib/supabase/client'
-import { facetDisplayLabel } from '@/lib/known/miniAssessmentScoring'
+import { practiceName, readReportTraits } from '@/lib/known/practiceLabel'
 import { checkInOptionWord } from '@/lib/known/checkInOptions'
 import { computeFacetMilestone } from '@/lib/known/quarterlyReview'
 import { computePeriodWindow, type PeriodWindow } from '@/lib/known/periodWindow'
@@ -39,6 +39,8 @@ interface FacetMilestoneRow {
 
 export default function MilestoneReviewPage() {
   const router = useRouter()
+  const [words, setWords] = useState<Map<string, string>>(new Map())
+  useEffect(() => { setWords(readReportTraits().words) }, [])
   const [isLoading, setIsLoading] = useState(true)
   const [rows, setRows] = useState<FacetMilestoneRow[]>([])
   const [totalCount, setTotalCount] = useState(0)
@@ -153,7 +155,7 @@ export default function MilestoneReviewPage() {
             rows.map((r) => (
               <div key={r.facetId} style={{ padding: '14px 16px', borderRadius: 12, border: '1px solid #DAD3C3', background: '#FFFFFF' }}>
                 <div className="font-sans font-medium text-ui text-charcoal" style={{ marginBottom: 2 }}>
-                  {facetDisplayLabel(r.facetId)}
+                  {practiceName(r.facetId, words)}
                 </div>
                 <div className="font-sans text-meta text-muted">
                   {r.checkInCount} check-in{r.checkInCount === 1 ? '' : 's'} · {r.statusText}

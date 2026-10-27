@@ -9,6 +9,8 @@ import { directionalAccent, directionalSoft } from '@/lib/known/practiceTokens'
 // example (no links: hrefs omitted, so nothing is clickable).
 export interface PracticeHomeCardProps {
   facetId: string
+  /** The name to show; defaults to the facet label (the landing examples). */
+  label?: string
   showBadge: boolean
   // The band read (directional) or facet description shown under the name.
   bodyCopy: string
@@ -31,7 +33,7 @@ function MaybeLink({ href, className, style, children }: { href?: string; classN
 }
 
 export default function PracticeHomeCard({
-  facetId, showBadge, bodyCopy, stageLine, checkedInToday, weeklyQualifies, weeklyProgress, hrefs, showUnlockLine = true,
+  facetId, label, showBadge, bodyCopy, stageLine, checkedInToday, weeklyQualifies, weeklyProgress, hrefs, showUnlockLine = true,
 }: PracticeHomeCardProps) {
   return (
     <div
@@ -52,7 +54,7 @@ export default function PracticeHomeCard({
       )}
       <MaybeLink href={hrefs?.detail} style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
         <span className="font-display font-normal text-display-4 text-charcoal">
-          {facetDisplayLabel(facetId)}
+          {label ?? facetDisplayLabel(facetId)}
         </span>
         <p className="font-sans text-body text-charcoal-soft">
           {bodyCopy}
