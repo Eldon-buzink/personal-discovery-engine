@@ -50,7 +50,7 @@ export default function HowItWorksPage() {
             You rate 120 short statements, and Bearing reads your answers as scores on{' '}
             <Link href="/traits">30 facets of personality</Link>.{' '}
             {/* source: lib/known/ring1-questions.ts (Domain type, DOMAIN_FACETS) */}
-            The 30 facets are grouped into the five Big Five domains: Neuroticism, Extraversion, Openness, Agreeableness and Conscientiousness, six facets each.{' '}
+            The 30 facets are grouped into five areas, known in research as the Big Five: Emotional range, Social energy, Ideas and experiences, Getting along, and Drive and discipline, six facets each.{' '}
             {/* source: lib/known/ring1-questions.ts (FACET_QUESTIONS); lib/known/facetReference.test.ts */}
             Each facet is measured by four of the statements.
           </p>
