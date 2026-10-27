@@ -5,6 +5,7 @@ import Link from 'next/link'
 import { accentColorCss } from '@/lib/blog/theme'
 import { CATEGORY_LABELS, type BlogCategory, type BlogPost } from '@/lib/blog/types'
 import { blogCharcoal, blogCharcoalSoft, blogCream, blogLine, blogSans, blogSerif } from './tokens'
+import { topicLabel } from '@/lib/blog/topicLabel'
 
 const TAB_CATEGORIES: BlogCategory[] = ['traits', 'frameworks', 'relationships', 'work-direction']
 
@@ -50,7 +51,7 @@ function DirRow({ post, wide }: { post: BlogPost; wide: boolean }) {
           {post.frontmatter.title}
         </div>
         <div style={{ fontSize: 12, color: blogCharcoalSoft, marginTop: wide ? 4 : 2, maxWidth: wide ? 640 : undefined, lineHeight: wide ? 1.5 : undefined }}>
-          {post.frontmatter.subcategory}
+          {topicLabel(post.frontmatter.subcategory)}
         </div>
       </div>
       <span style={{ fontSize: 12, color: blogCharcoalSoft, whiteSpace: 'nowrap', flexShrink: 0 }}>{post.frontmatter.readTime} min</span>

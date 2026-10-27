@@ -2,6 +2,7 @@ import Link from 'next/link'
 import GlowCard from './GlowCard'
 import { blogAmber, blogCream, blogPeriwinkle, blogRose, blogSerif, blogTeal } from './tokens'
 import type { BlogPost } from '@/lib/blog/types'
+import { topicLabel } from '@/lib/blog/topicLabel'
 
 // Glow config is fixed per grid position (large / small-1 / small-2), not
 // derived from each post's own accentColor — this mirrors the mockup
@@ -55,7 +56,7 @@ function BentoCard({ post, slot }: { post: BlogPost; slot: 'large' | 'small1' | 
         style={{ display: 'flex', flexDirection: 'column', justifyContent: 'flex-end', height: '100%', minHeight: isLarge ? 420 : undefined }}
       >
         <div style={{ fontSize: isLarge ? 11.5 : 11, fontWeight: 600, letterSpacing: '0.05em', textTransform: 'uppercase', color: '#C9C5BA', marginBottom: 10 }}>
-          {capitalize(post.frontmatter.subcategory)}
+          {capitalize(topicLabel(post.frontmatter.subcategory))}
         </div>
         {isLarge ? (
           <h2 style={{ fontFamily: blogSerif, fontWeight: 500, lineHeight: 1.28, fontSize: 26, marginBottom: 8, color: blogCream }}>{post.frontmatter.title}</h2>

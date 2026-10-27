@@ -5,6 +5,7 @@ import Link from 'next/link'
 import PostThumbnail from './PostThumbnail'
 import { blogCharcoal, blogCharcoalSoft, blogLine, blogSans, blogSerif } from './tokens'
 import type { BlogPost } from '@/lib/blog/types'
+import { topicLabel } from '@/lib/blog/topicLabel'
 
 function MoreRow({ post }: { post: BlogPost }) {
   return (
@@ -21,7 +22,7 @@ function MoreRow({ post }: { post: BlogPost }) {
             the accent hue is still visible via PostThumbnail right next to
             this text, not lost entirely. */}
         <div style={{ fontSize: 11.5, fontWeight: 600, letterSpacing: '0.03em', textTransform: 'uppercase', marginBottom: 4, color: blogCharcoalSoft, fontFamily: blogSans }}>
-          {post.frontmatter.subcategory.charAt(0).toUpperCase() + post.frontmatter.subcategory.slice(1)}
+          {topicLabel(post.frontmatter.subcategory).charAt(0).toUpperCase() + topicLabel(post.frontmatter.subcategory).slice(1)}
         </div>
         <div style={{ fontFamily: blogSerif, fontWeight: 500, fontSize: 17, letterSpacing: '-0.003em', marginBottom: 5, color: blogCharcoal }}>
           {post.frontmatter.title}

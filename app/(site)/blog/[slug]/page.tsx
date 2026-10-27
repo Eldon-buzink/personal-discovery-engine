@@ -12,6 +12,7 @@ import FaqBlock from '@/components/blog/FaqBlock'
 import FacetReferenceBlock from '@/components/blog/FacetReferenceBlock'
 import PostSidebar from '@/components/blog/PostSidebar'
 import { blogCharcoal, blogCharcoalSoft, blogPeriwinkle, blogRose, blogSans, blogSerif } from '@/components/blog/tokens'
+import { topicLabel } from '@/lib/blog/topicLabel'
 
 // Static generation — content changes infrequently (build brief, section 1).
 // dynamicParams left at its default (true) rather than forced false: a
@@ -176,7 +177,7 @@ export default function PostPage({ params }: { params: { slug: string } }) {
               fontSize: 12, fontWeight: 600, letterSpacing: '0.05em', textTransform: 'uppercase',
               color: accent, background: accentSoft, padding: '6px 14px', borderRadius: 100, marginBottom: 22,
             }}>
-              {categoryLabel} · {frontmatter.subcategory}
+              {categoryLabel} · {topicLabel(frontmatter.subcategory)}
             </div>
             <h1 style={{ fontFamily: blogSerif, fontWeight: 500, fontSize: 40, lineHeight: 1.18, letterSpacing: '-0.01em', color: blogCharcoal, marginBottom: 18 }}>
               {frontmatter.title}

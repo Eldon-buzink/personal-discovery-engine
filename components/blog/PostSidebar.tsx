@@ -4,6 +4,7 @@ import { getPostBySlugIfPublished } from '@/lib/blog/content'
 import { accentColorCss } from '@/lib/blog/theme'
 import { blogCard, blogCharcoal, blogCharcoalSoft, blogCream, blogLine, blogSans } from './tokens'
 import type { TocItem } from '@/lib/blog/toc'
+import { topicLabel } from '@/lib/blog/topicLabel'
 
 export default function PostSidebar({
   toc,
@@ -44,7 +45,7 @@ export default function PostSidebar({
                 <div style={{ fontSize: 13.5, fontWeight: 600, lineHeight: 1.4, marginBottom: 2, color: blogCharcoal, fontFamily: blogSans }}>
                   {post.frontmatter.title}
                 </div>
-                <div style={{ fontSize: 11.5, color: blogCharcoalSoft, fontFamily: blogSans }}>{post.frontmatter.subcategory}</div>
+                <div style={{ fontSize: 11.5, color: blogCharcoalSoft, fontFamily: blogSans }}>{topicLabel(post.frontmatter.subcategory)}</div>
               </div>
             </Link>
           ))}
