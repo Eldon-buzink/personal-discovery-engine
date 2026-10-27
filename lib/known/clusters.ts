@@ -1,15 +1,15 @@
 // The five trait clusters as the redesigned report shows them: label, URL
 // slug, the order they're listed in, and the fixed copy under a cluster's
-// title. Cluster names are user-facing labels, never theory names: the
-// Openness-facet cluster is "Ideas and experiences" here (DOMAIN_LABELS in
-// traitOrder.ts still says "Openness" and is used by the live report).
+// title. Cluster names are user-facing labels (DOMAIN_LABELS in
+// traitOrder.ts), never theory names: the Openness-facet cluster is
+// "Ideas and experiences".
 
 import { DOMAIN_FACETS } from './ring1-questions'
 import { DOMAIN_LABELS } from './traitOrder'
 
 export const CLUSTERS = Object.keys(DOMAIN_FACETS)
 
-export const clusterLabel = (c: string): string => (c === 'Openness' ? 'Ideas and experiences' : DOMAIN_LABELS[c] ?? c)
+export const clusterLabel = (c: string): string => DOMAIN_LABELS[c] ?? c
 
 export const CLUSTER_SLUGS: Record<string, string> = {
   Neuroticism: 'emotional-range',

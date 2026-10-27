@@ -5,7 +5,7 @@ import { DOMAIN_FACETS } from './ring1-questions'
 export const DOMAIN_LABELS: Record<string, string> = {
   Neuroticism: 'Emotional range',
   Extraversion: 'Social energy',
-  Openness: 'Openness',
+  Openness: 'Ideas and experiences',
   Agreeableness: 'Getting along',
   Conscientiousness: 'Drive and discipline',
 }
