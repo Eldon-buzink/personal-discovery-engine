@@ -33,7 +33,7 @@ import { FreeTraitCluster } from '@/components/known/report/FreeTraitCluster'
 import { REPORT_CTA, REPORT_FREE_CLUSTER, REPORT_PAID_V2 } from '@/lib/known/reportFlags'
 import { PaidFirstSection, mostPronounced, type ReportTrait } from '@/components/known/report/PaidFirstSection'
 import { manageHref } from '@/lib/known/practicePicks'
-import { branchInProgressFrom, reportCta, type CtaAction } from '@/lib/known/reportCta'
+import { branchInProgressFrom, nextBranchOrder, reportCta, type CtaAction } from '@/lib/known/reportCta'
 import { ctaCopy } from '@/lib/known/reportCtaCopy'
 import { ReportCtaBar, ReportCtaPanel, useCtaBarHidden } from '@/components/known/report/ReportCta'
 import AuthModal from '@/components/known/AuthModal'
@@ -652,11 +652,7 @@ export default function ReportPage() {
   // ── Next step: closing panel and sticky bar (NEXT_PUBLIC_REPORT_CTA) ─────────
   // The suggested branch first, then every other branch not done yet, so a
   // paid user can always choose where to go next.
-  const ctaRanked: Branch[] = [
-    ...qualifyingBranches.map((b) => b.branch),
-    ...(suggestion ? [suggestion.branch] : []),
-    ...(Object.keys(BRANCH_ROUTES) as Branch[]),
-  ].filter((b, i, all) => !completedBranches.includes(b) && all.indexOf(b) === i)
+  const ctaRanked = nextBranchOrder(qualifyingBranches.map((b) => b.branch), suggestion?.branch ?? null, completedBranches, Object.keys(BRANCH_ROUTES) as Branch[])
   const ctaSuggestionFacets = qualifyingBranches[0]?.contributingFacets ?? suggestion?.contributingFacets ?? []
   const cta = reportCta({
     isSample: false,

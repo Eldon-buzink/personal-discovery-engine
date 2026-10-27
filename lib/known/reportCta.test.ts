@@ -1,6 +1,13 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { branchInProgressFrom, reportCta, type CtaInput } from './reportCta'
+import { branchInProgressFrom, nextBranchOrder, reportCta, type CtaInput } from './reportCta'
+
+test('next branches: the ones the answers point to first, done ones left out', () => {
+  const all = ['environment', 'relationships', 'energy', 'working_style', 'direction'] as const
+  assert.deepEqual(nextBranchOrder(['working_style', 'energy'], 'working_style', ['relationships'], [...all]), ['working_style', 'energy', 'environment', 'direction'])
+  assert.deepEqual(nextBranchOrder([], 'environment', [], [...all]), [...all])
+  assert.deepEqual(nextBranchOrder([], null, [...all], [...all]), [])
+})
 
 const base: CtaInput = { isSample: false, isPaid: false, revealed: 3, ring1Complete: false, branchInProgress: null, suggestion: null, exploreLabel: (b) => `Explore ${b}` }
 const labels = (i: Partial<CtaInput>) => { const c = reportCta({ ...base, ...i }); return [c.state, c.primary.label, c.secondary?.label ?? null] }

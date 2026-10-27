@@ -66,6 +66,16 @@ export function reportCta(i: CtaInput): Cta {
   return { state: 'paid-done', primary: PRACTICE, secondary: null, choices: [] }
 }
 
+/**
+ * The branches a paid user can go to next, best first: the ones the answers
+ * point to (qualifying, ranked), then the engine's single suggestion, then
+ * every other branch, leaving out the ones already done.
+ */
+export function nextBranchOrder(qualifying: Branch[], suggestion: Branch | null, completed: Branch[], all: Branch[]): Branch[] {
+  return [...qualifying, ...(suggestion ? [suggestion] : []), ...all]
+    .filter((b, i, list) => !completed.includes(b) && list.indexOf(b) === i)
+}
+
 /** A started, unfinished branch from known_session.branchResponses. */
 export function branchInProgressFrom(branchResponses: Record<string, { answers?: unknown[]; completed?: boolean } | undefined> | undefined, branches: Branch[]): Branch | null {
   if (!branchResponses) return null
