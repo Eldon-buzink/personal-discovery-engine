@@ -48,6 +48,7 @@ import { computeMiniAssessmentInsight, formatMiniAssessmentInsight } from '@/lib
 import { computeWeeklyInsight, formatWeeklyProgress, type WeeklyInsightResult } from '@/lib/known/weeklyInsight'
 import { computeRecentWeeksReport, type RecentWeeksReportResult } from '@/lib/known/recentWeeksReport'
 import { practicePurposeCopy } from '@/lib/known/practicePurpose'
+import { PRACTICE_DAILY } from '@/lib/known/practiceFlags'
 import AnimatedBlob from '@/components/known/AnimatedBlob'
 import BandSpectrum from '@/components/known/BandSpectrum'
 import PaywallModal from '@/components/known/PaywallModal'
@@ -386,7 +387,7 @@ export default function FacetDetailPage({ params }: { params: { activationId: st
           </div>
         ) : (
           <Link
-            href={`/practice/${activationId}/checkin`}
+            href={PRACTICE_DAILY ? '/practice/checkin' : `/practice/${activationId}/checkin`}
             className="font-sans font-medium"
             style={{ ...type.ui, display: 'block', textAlign: 'center', padding: 15, borderRadius: 10, background: '#262420', color: '#F7F4ED' }}
           >

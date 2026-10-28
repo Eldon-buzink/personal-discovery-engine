@@ -9,6 +9,7 @@ import { orderByStrength } from '@/lib/known/traitOrder'
 import { practiceName, readReportTraits, traitEndsLine } from '@/lib/known/practiceLabel'
 import { MINI_ASSESSMENT_BAND_COPY, type MiniAssessmentBand, type MiniAssessmentFacet } from '@/lib/known/miniAssessmentScoring'
 import PracticeHomeCard from '@/components/known/practice/PracticeHomeCard'
+import { PRACTICE_DAILY } from '@/lib/known/practiceFlags'
 import { activateFacet } from '@/lib/known/facetActivationClient'
 import {
   fetchPracticeData,
@@ -270,6 +271,36 @@ export default function PracticeHomePage() {
           </p>
         )}
 
+        {PRACTICE_DAILY && active.length > 0 && (() => {
+          // One check-in for the day across every active trait
+          // (NEXT_PUBLIC_PRACTICE_DAILY) instead of a button on each card.
+          const done = active.filter((a) => checkedInToday.has(a.id)).length
+          const all = done === active.length
+          return (
+            <div style={{ marginBottom: 28, padding: 18, borderRadius: 14, background: '#FFFFFF', border: '1px solid #E5E1D5' }}>
+              <p className="font-display font-normal text-display-4 text-charcoal" style={{ margin: 0 }}>
+                {all ? 'Checked in today' : "Today's check-in"}
+              </p>
+              <p className="font-sans text-body text-charcoal-soft" style={{ margin: '6px 0 14px' }}>
+                {all
+                  ? 'Nothing more to do today. See you tomorrow.'
+                  : done > 0
+                  ? `${done} of ${active.length} answered so far. The rest take a moment.`
+                  : `One question for each of your ${active.length} traits. About a minute.`}
+              </p>
+              {all ? (
+                <Link href="/practice/checkin" className="font-sans text-ui text-muted" style={{ textDecoration: 'underline', display: 'inline-flex', alignItems: 'center', minHeight: 44 }}>
+                  Change today&apos;s answers
+                </Link>
+              ) : (
+                <Link href="/practice/checkin" className="font-sans font-medium text-ui" style={{ display: 'block', textAlign: 'center', padding: 13, minHeight: 44, boxSizing: 'border-box', borderRadius: 8, background: '#262420', color: '#F7F4ED' }}>
+                  {done > 0 ? "Finish today's check-in" : 'Check in for today'}
+                </Link>
+              )}
+            </div>
+          )
+        })()}
+
         {active.length > 0 && <div style={{ marginBottom: 28 }}>
           {/* Choosing which traits are active is editing this list, so the
               action sits on the list's own heading. */}
@@ -303,6 +334,7 @@ export default function PracticeHomePage() {
                     weeklyQualifies={weeklyQualifies}
                     weeklyProgress={weeklyProgress}
                     hrefs={{ detail: `/practice/${a.id}`, checkin: `/practice/${a.id}/checkin`, report: `/practice/${a.id}/report` }}
+                    hideCheckIn={PRACTICE_DAILY}
                   />
                 )
               })}

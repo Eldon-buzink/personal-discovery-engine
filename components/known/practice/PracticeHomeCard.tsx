@@ -22,6 +22,8 @@ export interface PracticeHomeCardProps {
   // The landing example hides the €49 line: the landing page's practice
   // section makes no free/paid statement (owner's call). Default: shown.
   showUnlockLine?: boolean
+  /** No check-in button on the card: the day's check-in covers every trait (NEXT_PUBLIC_PRACTICE_DAILY). */
+  hideCheckIn?: boolean
 }
 
 function MaybeLink({ href, className, style, children }: { href?: string; className?: string; style?: CSSProperties; children: ReactNode }) {
@@ -33,7 +35,7 @@ function MaybeLink({ href, className, style, children }: { href?: string; classN
 }
 
 export default function PracticeHomeCard({
-  facetId, label, showBadge, bodyCopy, stageLine, checkedInToday, weeklyQualifies, weeklyProgress, hrefs, showUnlockLine = true,
+  facetId, label, showBadge, bodyCopy, stageLine, checkedInToday, weeklyQualifies, weeklyProgress, hrefs, showUnlockLine = true, hideCheckIn = false,
 }: PracticeHomeCardProps) {
   return (
     <div
@@ -74,7 +76,7 @@ export default function PracticeHomeCard({
           Unlock the full assessment (€49) for a complete, non-directional read on this pattern.
         </p>
       )}
-      {checkedInToday ? (
+      {hideCheckIn ? null : checkedInToday ? (
         // A distinct, non-clickable confirmed state: check_ins is one row per
         // day, so there's nothing to do again today.
         <div
