@@ -154,6 +154,12 @@ export default function SiteNav() {
       supabase.auth.getSession().then(({ data: { session } }) => {
         setIsAuthenticated(!!session)
         setUserId(session?.user.id ?? null)
+        // A paid user has nothing to unlock: the browser's session alone
+        // can't tell, so check before offering the paywall again.
+        if (session && info.ctaState === 'unlock') {
+          import('@/lib/known/paywall').then(({ fetchIsPaid }) =>
+            fetchIsPaid(session.user.id).then((paid) => { if (paid) setCtaState('report') }))
+        }
       })
     })
   }, [pathname])
