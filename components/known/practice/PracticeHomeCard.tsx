@@ -14,7 +14,7 @@ export interface PracticeHomeCardProps {
   showBadge: boolean
   // The band read (directional) or facet description shown under the name.
   bodyCopy: string
-  stageLine: string | null
+  stageLine: ReactNode
   checkedInToday: boolean
   weeklyQualifies: boolean
   weeklyProgress: string | null

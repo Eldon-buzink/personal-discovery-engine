@@ -25,6 +25,9 @@ import { directionalAccent } from '@/lib/known/practiceTokens'
 import { PRACTICE_DAILY } from '@/lib/known/practiceFlags'
 import CheckInAnswerRows from '@/components/known/practice/CheckInAnswerRows'
 import TraitLibraryLink from '@/components/known/practice/TraitLibraryLink'
+import { BlobCluster } from '@/components/known/report/BlobCluster'
+import { CLUSTER_COLOURS } from '@/lib/known/blobColour'
+import { domainOf } from '@/lib/known/traitOrder'
 import { type } from '@/lib/design/type'
 
 type Unlock = ReturnType<typeof dailyUnlocks>[number]
@@ -199,8 +202,15 @@ export default function DailyCheckInPage() {
           </div>
         </div>
 
-        <h1 className="font-trait italic font-semibold text-charcoal" style={{ fontSize: 30, lineHeight: 1.15, margin: '0 0 4px' }}>{name}</h1>
-        <TraitLibraryLink facet={item.facetId} />
+        {/* The trait as its blob from the report, word inside (the heading
+            itself stays for screen readers). */}
+        <h1 className="sr-only">{name}</h1>
+        {/* The cluster's canvas leaves room for blobs around the centre; a
+            single blob doesn't need it, so trim the space above and below. */}
+        <div aria-hidden="true" style={{ margin: '-36px -28px -52px' }}>
+          <BlobCluster key={item.activationId} traits={[{ facet: item.facetId, word: name, strength: 2 }]} hueOf={() => CLUSTER_COLOURS[domainOf(item.facetId) ?? 'Neuroticism']} onSelect={() => {}} labelsInside readability="light" />
+        </div>
+        <div style={{ textAlign: 'center' }}><TraitLibraryLink facet={item.facetId} /></div>
         <p className="font-sans text-body text-charcoal-soft" style={{ margin: '14px 0 4px' }}>{prompt.question}</p>
         <p className="font-sans text-meta text-muted" style={{ margin: '0 0 16px' }}>
           {isFirst && step === 0 ? practicePurposeCopy(false) : 'This goes into your report as a record of what you noticed. There is no score.'}

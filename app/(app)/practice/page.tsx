@@ -9,6 +9,7 @@ import { affirmationIndex } from '@/lib/known/affirmations'
 import { ACTIVE_FACET_CAP } from '@/lib/known/practiceConfig'
 import AffirmationCard from '@/components/known/practice/AffirmationCard'
 import TraitLibraryLink from '@/components/known/practice/TraitLibraryLink'
+import { StageDots, TimeTrack, WeekDays } from '@/components/known/practice/ProgressBits'
 import { useRouter } from 'next/navigation'
 import { createClient } from '@/lib/supabase/client'
 import { FACET_DESCRIPTIONS } from '@/lib/known/scoring'
@@ -33,7 +34,7 @@ import {
   type PracticeData,
 } from '@/lib/known/practiceData'
 import { formatWeeklyProgress, type WeeklyInsightResult } from '@/lib/known/weeklyInsight'
-import { formatStageCompact, type StageResult } from '@/lib/known/practiceStage'
+import { formatStageCompact, formatStagePlain, type StageResult } from '@/lib/known/practiceStage'
 import { isLowEngagement } from '@/lib/known/engagement'
 import { practicePurposeCopy } from '@/lib/known/practicePurpose'
 
@@ -387,7 +388,7 @@ export default function PracticeHomePage() {
                       ?? (PRACTICE_DAILY ? reportTraits.quotes.get(a.facet_id) ?? traitEndsLine(a.facet_id) : undefined)
                       ?? FACET_DESCRIPTIONS[a.facet_id] ?? ''}
                     extra={PRACTICE_DAILY ? <TraitLibraryLink facet={a.facet_id} newTab={false} /> : undefined}
-                    stageLine={stageLine}
+                    stageLine={PRACTICE_DAILY && stage ? <><StageDots step={stage.stepNumber} />{formatStagePlain(stage)}</> : stageLine}
                     checkedInToday={checkedInToday.has(a.id)}
                     // The week's progress lives in "Your reviews" with the daily check-in.
                     weeklyQualifies={PRACTICE_DAILY ? false : weeklyQualifies}
@@ -416,6 +417,11 @@ export default function PracticeHomePage() {
                   <div>
                     <div className="font-sans font-medium text-ui text-charcoal">{r.title}</div>
                     <div className={`font-sans text-meta ${r.ready ? 'font-medium text-charcoal' : 'text-muted'}`} style={{ marginTop: 2 }}>{r.line}</div>
+                    <div style={{ marginTop: 10 }}>
+                      {r.timing === 'week'
+                        ? <WeekDays checkInDates={weekCheckInDates} size={18} />
+                        : r.span && <TimeTrack start={r.span.start} end={r.span.end} />}
+                    </div>
                   </div>
                   <span aria-hidden="true" className="font-sans text-muted" style={{ fontSize: 16, flexShrink: 0 }}>→</span>
                 </Link>

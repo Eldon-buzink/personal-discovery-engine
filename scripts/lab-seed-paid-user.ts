@@ -47,33 +47,40 @@ async function main() {
   if (process.argv.includes('--history')) await seedHistory(id!, upsert)
 }
 
-// --history: the four traits the report suggests for the example person,
-// started four weeks ago, with about four check-ins a week each (a few with
-// notes) and nothing yet today, so the later practice screens have data.
+// --history: four weeks of practice, nothing yet today, so the later practice
+// screens have data. Uses the traits the account already follows (their
+// open periods are moved back to four weeks ago); with none, the four the
+// report suggests for the example person.
 const HISTORY_FACETS = ['Assertiveness', 'Activity Level', 'Artistic Interests', 'Emotionality']
 const NOTES = ['Spoke up first in the planning meeting.', 'Long day, mostly on my own.', 'Went to the exhibition after work.', 'Felt it more than I showed.']
 
 async function seedHistory(userId: string, upsert: (table: string, rows: unknown[], onConflict: string) => Promise<void>) {
   const get = (path: string) => fetch(`${url}/rest/v1/${path}`, { headers: auth }).then((r) => r.json())
   const started = new Date(); started.setDate(started.getDate() - 27); started.setHours(9, 0, 0, 0)
-  await upsert('facet_activations', HISTORY_FACETS.map((facet_id) => ({ user_id: userId, facet_id, source: 'base_assessment', directional: false })), 'user_id,facet_id')
-  const acts: { id: string; facet_id: string }[] = await get(`facet_activations?select=id,facet_id&user_id=eq.${userId}`)
-  const open: { facet_activation_id: string }[] = await get(`facet_activation_periods?select=facet_activation_id&user_id=eq.${userId}&ended_at=is.null`)
-  const needPeriod = acts.filter((a) => HISTORY_FACETS.includes(a.facet_id) && !open.some((o) => o.facet_activation_id === a.id))
-  if (needPeriod.length) {
-    const r = await fetch(`${url}/rest/v1/facet_activation_periods`, { method: 'POST', headers: { ...headers, Prefer: 'return=minimal' }, body: JSON.stringify(needPeriod.map((a) => ({ facet_activation_id: a.id, user_id: userId, started_at: started.toISOString() }))) })
+  let open: { id: string; facet_activation_id: string }[] = await get(`facet_activation_periods?select=id,facet_activation_id&user_id=eq.${userId}&ended_at=is.null`)
+  if (open.length === 0) {
+    await upsert('facet_activations', HISTORY_FACETS.map((facet_id) => ({ user_id: userId, facet_id, source: 'base_assessment', directional: false })), 'user_id,facet_id')
+    const fresh: { id: string }[] = await get(`facet_activations?select=id&user_id=eq.${userId}`)
+    const r = await fetch(`${url}/rest/v1/facet_activation_periods`, { method: 'POST', headers: { ...headers, Prefer: 'return=minimal' }, body: JSON.stringify(fresh.map((a) => ({ facet_activation_id: a.id, user_id: userId, started_at: started.toISOString() }))) })
+    if (!r.ok) throw new Error(`periods: ${r.status} ${await r.text()}`)
+    open = await get(`facet_activation_periods?select=id,facet_activation_id&user_id=eq.${userId}&ended_at=is.null`)
+  } else {
+    // Move the traits already followed back to four weeks ago.
+    const r = await fetch(`${url}/rest/v1/facet_activation_periods?user_id=eq.${userId}&ended_at=is.null`, { method: 'PATCH', headers: { ...headers, Prefer: 'return=minimal' }, body: JSON.stringify({ started_at: started.toISOString() }) })
     if (!r.ok) throw new Error(`periods: ${r.status} ${await r.text()}`)
   }
+  const acts: { id: string; facet_id: string }[] = (await get(`facet_activations?select=id,facet_id&user_id=eq.${userId}`))
+    .filter((a: { id: string }) => open.some((o) => o.facet_activation_id === a.id))
   const day = (offset: number) => { const d = new Date(started); d.setDate(d.getDate() + offset); return d.toLocaleDateString('en-CA') }
   const options = ['mid', 'high', 'mid', 'low', 'high', 'mid', 'high']
-  const rows = acts.filter((a) => HISTORY_FACETS.includes(a.facet_id)).flatMap((a, fi) =>
-    [0, 1, 3, 5, 7, 8, 10, 12, 14, 15, 17, 19, 21, 22, 24, 26].map((offset, i) => ({
+  const rows = acts.flatMap((a, fi) =>
+    [0, 1, 3, 5, 7, 8, 10, 12, 14, 15, 17, 19, 21, 22, 24, 25, 26].map((offset, i) => ({
       user_id: userId, facet_activation_id: a.id, check_in_date: day(offset),
       response_option: options[(i + fi) % options.length],
-      note: i % 5 === 2 ? NOTES[fi] : null,
+      note: i % 5 === 2 ? NOTES[fi % NOTES.length] : null,
     })))
   await upsert('check_ins', rows, 'facet_activation_id,check_in_date')
-  console.log(`History: ${HISTORY_FACETS.length} traits started ${day(0)}, ${rows.length} check-ins, none today.`)
+  console.log(`History: ${acts.length} traits (${acts.map((a) => a.facet_id).join(', ')}) started ${day(0)}, ${rows.length} check-ins, none today.`)
 }
 
 main().catch((e) => { console.error(e.message); process.exit(1) })

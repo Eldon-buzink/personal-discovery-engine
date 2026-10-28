@@ -25,6 +25,8 @@ export interface ReviewStatus {
   ready: boolean
   /** One line: what is in it when ready, or how far off it is. */
   line: string
+  /** 4 weeks and quarter: from when the practice began to the day it is ready. */
+  span?: { start: Date; end: Date }
 }
 
 export const REVIEW_TITLES: Record<ReviewTiming, string> = {
@@ -51,9 +53,10 @@ export function reviewStatuses(periodStarts: string[], checkInDates: string[], n
   const since = differenceInCalendarDays(now, began)
   const countdown = (timing: 'month' | 'quarter', length: number): ReviewStatus => {
     const left = length - since
+    const span = { start: began, end: addDays(began, length) }
     return left <= 0
-      ? { timing, title: REVIEW_TITLES[timing], ready: true, line: timing === 'month' ? 'Ready. Your last 4 weeks, trait by trait.' : 'Ready. Your last 90 days, trait by trait.' }
-      : { timing, title: REVIEW_TITLES[timing], ready: false, line: `Ready in ${plural(left, 'day', 'days')}, on ${format(addDays(began, length), 'MMM d')}.` }
+      ? { timing, title: REVIEW_TITLES[timing], ready: true, span, line: timing === 'month' ? 'Ready. Your last 4 weeks, trait by trait.' : 'Ready. Your last 90 days, trait by trait.' }
+      : { timing, title: REVIEW_TITLES[timing], ready: false, span, line: `Ready in ${plural(left, 'day', 'days')}, on ${format(span.end, 'MMM d')}.` }
   }
   return [week, countdown('month', REPORT_WINDOW_WEEKS * 7), countdown('quarter', MILESTONE_WINDOW_DAYS)]
 }
