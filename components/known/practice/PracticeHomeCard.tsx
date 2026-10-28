@@ -24,6 +24,8 @@ export interface PracticeHomeCardProps {
   showUnlockLine?: boolean
   /** No check-in button on the card: the day's check-in covers every trait (NEXT_PUBLIC_PRACTICE_DAILY). */
   hideCheckIn?: boolean
+  /** Shown under the stage line (the practice home passes the trait library link). */
+  extra?: ReactNode
 }
 
 function MaybeLink({ href, className, style, children }: { href?: string; className?: string; style?: CSSProperties; children: ReactNode }) {
@@ -35,7 +37,7 @@ function MaybeLink({ href, className, style, children }: { href?: string; classN
 }
 
 export default function PracticeHomeCard({
-  facetId, label, showBadge, bodyCopy, stageLine, checkedInToday, weeklyQualifies, weeklyProgress, hrefs, showUnlockLine = true, hideCheckIn = false,
+  facetId, label, showBadge, bodyCopy, stageLine, checkedInToday, weeklyQualifies, weeklyProgress, hrefs, showUnlockLine = true, hideCheckIn = false, extra,
 }: PracticeHomeCardProps) {
   return (
     <div
@@ -68,6 +70,7 @@ export default function PracticeHomeCard({
           </p>
         )}
       </MaybeLink>
+      {extra}
       {showBadge && showUnlockLine && (
         <p
           className="font-sans text-meta"

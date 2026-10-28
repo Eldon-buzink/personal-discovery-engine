@@ -11,12 +11,21 @@ import { computeFacetScore, facetTraitWords } from './scoring'
 import { traitStrength } from './traitOrder'
 import { facetDisplayLabel } from './miniAssessmentScoring'
 
-export interface ReportTraits { words: Map<string, string>; strength: Map<string, number> }
+export interface ReportTraits {
+  words: Map<string, string>
+  strength: Map<string, number>
+  /** Which end the report found: low, mid or high. */
+  directions: Map<string, 'low' | 'mid' | 'high'>
+  /** The report's one-line quote for the trait ("You push yourself toward …"). */
+  quotes: Map<string, string>
+}
 
-/** The person's trait words and how clear-cut each is, from the saved report. */
+/** The person's trait words, directions, quotes and how clear-cut each is, from the saved report. */
 export function readReportTraits(): ReportTraits {
   const words = new Map<string, string>()
   const strength = new Map<string, number>()
+  const directions = new Map<string, 'low' | 'mid' | 'high'>()
+  const quotes = new Map<string, string>()
   try {
     const s = JSON.parse(localStorage.getItem('known_session') ?? '{}')
     const answers = new Map<number, number>(
@@ -26,9 +35,11 @@ export function readReportTraits(): ReportTraits {
       if (e.branch || !e.facet || !e.traitWord) continue
       words.set(e.facet, e.traitWord)
       strength.set(e.facet, traitStrength(computeFacetScore(e.facet, answers)))
+      if (e.scoreDirection === 'low' || e.scoreDirection === 'mid' || e.scoreDirection === 'high') directions.set(e.facet, e.scoreDirection)
+      if (typeof e.content?.trait_quote === 'string' && e.content.trait_quote.trim()) quotes.set(e.facet, e.content.trait_quote.trim())
     }
   } catch {}
-  return { words, strength }
+  return { words, strength, directions, quotes }
 }
 
 const lower = (w: string) => w.charAt(0).toLowerCase() + w.slice(1)

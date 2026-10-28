@@ -1,12 +1,23 @@
 'use client'
 
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import Link from 'next/link'
+import { format, startOfDay, startOfISOWeek } from 'date-fns'
+import { weekKey } from '@/lib/known/weekSummary'
+import { reviewStatuses } from '@/lib/known/practiceReviews'
+import { affirmationIndex } from '@/lib/known/affirmations'
+import { ACTIVE_FACET_CAP } from '@/lib/known/practiceConfig'
+import AffirmationCard from '@/components/known/practice/AffirmationCard'
+import TraitLibraryLink from '@/components/known/practice/TraitLibraryLink'
 import { useRouter } from 'next/navigation'
 import { createClient } from '@/lib/supabase/client'
 import { FACET_DESCRIPTIONS } from '@/lib/known/scoring'
 import { orderByStrength } from '@/lib/known/traitOrder'
-import { practiceName, readReportTraits, traitEndsLine } from '@/lib/known/practiceLabel'
+import { listWords, practiceName, readReportTraits, traitEndsLine } from '@/lib/known/practiceLabel'
+
+// Set on the first visit in this browser; after that the home greets
+// ("Welcome back") instead of explaining (NEXT_PUBLIC_PRACTICE_DAILY).
+const PRACTICE_SEEN_KEY = 'bearing_practice_seen'
 import { MINI_ASSESSMENT_BAND_COPY, type MiniAssessmentBand, type MiniAssessmentFacet } from '@/lib/known/miniAssessmentScoring'
 import PracticeHomeCard from '@/components/known/practice/PracticeHomeCard'
 import { PRACTICE_DAILY } from '@/lib/known/practiceFlags'
@@ -87,6 +98,7 @@ export default function PracticeHomePage() {
   const [directionalBandCopy, setDirectionalBandCopy] = useState<Map<string, string>>(new Map())
   const [weeklyInsights, setWeeklyInsights] = useState<Map<string, WeeklyInsightResult>>(new Map())
   const [stages, setStages] = useState<Map<string, StageResult>>(new Map())
+  const [weekCheckInDates, setWeekCheckInDates] = useState<string[]>([])
   const [notice, setNotice] = useState<string | null>(null)
   const [activatingFacet, setActivatingFacet] = useState<string | null>(null)
   const [candidateMessage, setCandidateMessage] = useState<string | null>(null)
@@ -96,9 +108,20 @@ export default function PracticeHomePage() {
   // the rest of this page's copy already follows.
   const [justActivatedFacet, setJustActivatedFacet] = useState<string | null>(null)
   const [nudgeTarget, setNudgeTarget] = useState<NudgeTarget | null>(null)
-  const [reportTraits, setReportTraits] = useState<ReturnType<typeof readReportTraits>>({ words: new Map(), strength: new Map() })
+  const [reportTraits, setReportTraits] = useState<ReturnType<typeof readReportTraits>>({ words: new Map(), strength: new Map(), directions: new Map(), quotes: new Map() })
   const [showAllCandidates, setShowAllCandidates] = useState(false)
   useEffect(() => { setReportTraits(readReportTraits()) }, [])
+  // Been here before (this browser): the home greets instead of explaining.
+  const [seenBefore, setSeenBefore] = useState(false)
+  const seenChecked = useRef(false)
+  useEffect(() => {
+    if (seenChecked.current) return
+    seenChecked.current = true
+    try {
+      if (localStorage.getItem(PRACTICE_SEEN_KEY)) setSeenBefore(true)
+      else localStorage.setItem(PRACTICE_SEEN_KEY, new Date().toISOString())
+    } catch {}
+  }, [])
 
   async function checkForNudge(supabase: ReturnType<typeof createClient>, practiceData: PracticeData) {
     const active = activeActivations(practiceData)
@@ -132,6 +155,11 @@ export default function PracticeHomePage() {
       setDirectionalBandCopy(await fetchDirectionalBandCopy(supabase, uid, directionalFacetIds))
       setWeeklyInsights(await fetchWeeklyInsights(supabase, uid, practiceData.activations))
       setStages(await fetchStages(supabase, uid, practiceData.activations))
+      if (PRACTICE_DAILY) {
+        // This week's check-in days across every trait, for the week review's countdown.
+        const { data: week } = await supabase.from('check_ins').select('check_in_date').eq('user_id', uid).gte('check_in_date', weekKey(startOfISOWeek(new Date())))
+        setWeekCheckInDates(((week ?? []) as { check_in_date: string }[]).map((r) => r.check_in_date))
+      }
       await checkForNudge(supabase, practiceData)
       setIsLoading(false)
       return true
@@ -229,13 +257,31 @@ export default function PracticeHomePage() {
   }
 
   const active = activeActivations(data)
-  const candidates = orderByStrength(candidateFacetIds(data), (f) => reportTraits.strength.get(f) ?? 0)
+  // Returning: seen in this browser before, or following a trait since before today.
+  const returning = seenBefore || active.some((a) => {
+    const open = a.facet_activation_periods.find((p) => p.ended_at === null)
+    return !!open && new Date(open.started_at) < startOfDay(new Date())
+  })
+  const reviews = reviewStatuses(
+    active.map((a) => a.facet_activation_periods.find((p) => p.ended_at === null)?.started_at).filter((s): s is string => !!s),
+    weekCheckInDates,
+  )
+  const candidates =orderByStrength(candidateFacetIds(data), (f) => reportTraits.strength.get(f) ?? 0)
     .map((i) => candidateFacetIds(data)[i])
   const shownCandidates = showAllCandidates ? candidates : candidates.slice(0, CANDIDATES_SHOWN)
 
   return (
     <div className="min-h-screen bg-cream flex flex-col items-center px-6 py-12">
       <div className="w-full max-w-md">
+        {PRACTICE_DAILY && returning ? (
+          // Back again: a greeting instead of the explainer (NEXT_PUBLIC_PRACTICE_DAILY).
+          <div style={{ marginBottom: 20 }}>
+            <p className="font-sans text-meta text-muted" style={{ marginBottom: 4 }}>
+              Your practice · {format(new Date(), 'EEEE d MMMM')}
+            </p>
+            <h1 className="font-display font-normal text-display-2 text-charcoal">Welcome back</h1>
+          </div>
+        ) : (
         <div className="flex items-start justify-between gap-3" style={{ marginBottom: 24 }}>
           <div>
             <p className="font-sans text-meta text-muted" style={{ marginBottom: 4 }}>
@@ -253,6 +299,14 @@ export default function PracticeHomePage() {
             </p>
           </div>
         </div>
+        )}
+
+        {PRACTICE_DAILY && active.length > 0 && (() => {
+          // One trait a day, in turn, with its line in the report's direction.
+          const ordered = [...active].sort((x, y) => x.created_at.localeCompare(y.created_at))
+          const today = ordered[affirmationIndex(ordered.length)]
+          return <AffirmationCard facet={today.facet_id} word={practiceName(today.facet_id, reportTraits.words)} direction={reportTraits.directions.get(today.facet_id) ?? null} />
+        })()}
 
         {notice && (
           <p
@@ -329,11 +383,15 @@ export default function PracticeHomePage() {
                     facetId={a.facet_id}
                     label={practiceName(a.facet_id, reportTraits.words)}
                     showBadge={showBadge}
-                    bodyCopy={directionalBandCopy.get(a.facet_id) ?? FACET_DESCRIPTIONS[a.facet_id] ?? ''}
+                    bodyCopy={directionalBandCopy.get(a.facet_id)
+                      ?? (PRACTICE_DAILY ? reportTraits.quotes.get(a.facet_id) ?? traitEndsLine(a.facet_id) : undefined)
+                      ?? FACET_DESCRIPTIONS[a.facet_id] ?? ''}
+                    extra={PRACTICE_DAILY ? <TraitLibraryLink facet={a.facet_id} newTab={false} /> : undefined}
                     stageLine={stageLine}
                     checkedInToday={checkedInToday.has(a.id)}
-                    weeklyQualifies={weeklyQualifies}
-                    weeklyProgress={weeklyProgress}
+                    // The week's progress lives in "Your reviews" with the daily check-in.
+                    weeklyQualifies={PRACTICE_DAILY ? false : weeklyQualifies}
+                    weeklyProgress={PRACTICE_DAILY ? null : weeklyProgress}
                     hrefs={{ detail: `/practice/${a.id}`, checkin: `/practice/${a.id}/checkin`, report: `/practice/${a.id}/report` }}
                     hideCheckIn={PRACTICE_DAILY}
                   />
@@ -343,7 +401,30 @@ export default function PracticeHomePage() {
           )}
         </div>}
 
-        {data.activations.length > 0 && (
+        {PRACTICE_DAILY && active.length > 0 && (
+          // One review per timing across every trait, each saying how far off
+          // it is (lib/known/practiceReviews.ts).
+          <div style={{ marginBottom: 28 }}>
+            <p className="font-sans text-meta text-muted" style={{ marginBottom: 10 }}>Your reviews</p>
+            <div className="flex flex-col gap-2">
+              {reviews.map((r) => (
+                <Link
+                  key={r.timing}
+                  href={r.timing === 'quarter' ? '/practice/quarterly' : `/practice/review/${r.timing}`}
+                  style={{ padding: '14px 16px', borderRadius: 12, border: '1px solid #DAD3C3', background: '#FFFFFF', display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12 }}
+                >
+                  <div>
+                    <div className="font-sans font-medium text-ui text-charcoal">{r.title}</div>
+                    <div className={`font-sans text-meta ${r.ready ? 'font-medium text-charcoal' : 'text-muted'}`} style={{ marginTop: 2 }}>{r.line}</div>
+                  </div>
+                  <span aria-hidden="true" className="font-sans text-muted" style={{ fontSize: 16, flexShrink: 0 }}>→</span>
+                </Link>
+              ))}
+            </div>
+          </div>
+        )}
+
+        {!PRACTICE_DAILY && data.activations.length > 0 && (
           <div style={{ marginBottom: 28 }}>
             <p className="font-sans text-meta text-muted" style={{ marginBottom: 10 }}>
               Your reviews
@@ -393,6 +474,19 @@ export default function PracticeHomePage() {
           </div>
         )}
 
+        {PRACTICE_DAILY && active.length > 0 ? (
+          // What you follow, and that it can change: Manage holds the full list.
+          <div style={{ padding: '16px 18px', borderRadius: 14, border: '1px solid #E5E1D5', background: '#FFFFFF' }}>
+            <p className="font-sans text-meta text-muted" style={{ margin: '0 0 4px' }}>Your traits</p>
+            <p className="font-sans text-body text-charcoal" style={{ margin: 0 }}>
+              You&apos;re following {listWords(active.map((a) => practiceName(a.facet_id, reportTraits.words)))}.
+              {active.length < ACTIVE_FACET_CAP ? ` You can follow up to ${ACTIVE_FACET_CAP}.` : ''} You can change this at any time.
+            </p>
+            <Link href="/practice/manage" className="font-sans font-medium text-ui text-charcoal" style={{ display: 'inline-flex', alignItems: 'center', minHeight: 44, textDecoration: 'underline' }}>
+              Change your traits
+            </Link>
+          </div>
+        ) : (
         <div>
           <p className="font-sans text-meta text-muted" style={{ marginBottom: 10 }}>
             {active.length === 0 ? 'Pick a trait to start with' : 'Also noticed, not active yet'}
@@ -451,6 +545,7 @@ export default function PracticeHomePage() {
             </div>
           )}
         </div>
+        )}
 
       </div>
     </div>

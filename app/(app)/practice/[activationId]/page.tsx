@@ -49,6 +49,8 @@ import { computeWeeklyInsight, formatWeeklyProgress, type WeeklyInsightResult } 
 import { computeRecentWeeksReport, type RecentWeeksReportResult } from '@/lib/known/recentWeeksReport'
 import { practicePurposeCopy } from '@/lib/known/practicePurpose'
 import { PRACTICE_DAILY } from '@/lib/known/practiceFlags'
+import { practiceName, readReportTraits, traitEndsLine } from '@/lib/known/practiceLabel'
+import TraitLibraryLink from '@/components/known/practice/TraitLibraryLink'
 import AnimatedBlob from '@/components/known/AnimatedBlob'
 import BandSpectrum from '@/components/known/BandSpectrum'
 import PaywallModal from '@/components/known/PaywallModal'
@@ -157,8 +159,11 @@ export default function FacetDetailPage({ params }: { params: { activationId: st
     )
   }
 
-  const label = facetDisplayLabel(detail.facetId)
-  const description = FACET_DESCRIPTIONS[detail.facetId] ?? ''
+  // With NEXT_PUBLIC_PRACTICE_DAILY: the person's own word and the report's
+  // quote for the trait, like the practice home; otherwise as before.
+  const report = PRACTICE_DAILY ? readReportTraits() : null
+  const label = report ? practiceName(detail.facetId, report.words) : facetDisplayLabel(detail.facetId)
+  const description = (report && (report.quotes.get(detail.facetId) ?? traitEndsLine(detail.facetId))) || (FACET_DESCRIPTIONS[detail.facetId] ?? '')
 
   // Result block only renders for a directional facet whose original
   // mini-assessment attempt was actually claimed onto this account — see
@@ -200,6 +205,7 @@ export default function FacetDetailPage({ params }: { params: { activationId: st
           <h1 className="font-display font-normal text-display-2 text-charcoal">
             {label}
           </h1>
+          {PRACTICE_DAILY && <TraitLibraryLink facet={detail.facetId} newTab={false} />}
           {/* Purpose line (rework Part 1) — only on first visit, matching
               the "Just added" eyebrow above. A returning visitor who's
               already checking in doesn't need the pitch repeated. */}
