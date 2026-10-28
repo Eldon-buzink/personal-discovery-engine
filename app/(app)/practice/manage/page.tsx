@@ -5,14 +5,15 @@ import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import { createClient } from '@/lib/supabase/client'
 import { facetDisplayLabel } from '@/lib/known/miniAssessmentScoring'
-import { practiceName, readReportTraits, traitEndsLine } from '@/lib/known/practiceLabel'
+import { listWords, practiceName, readReportTraits, traitEndsLine } from '@/lib/known/practiceLabel'
 import ManageRow from '@/components/known/practice/ManageRow'
 import { activateFacet, deactivateFacet } from '@/lib/known/facetActivationClient'
-import { fetchPracticeData, isActive, type PracticeData } from '@/lib/known/practiceData'
+import { activeActivations, fetchPracticeData, isActive, type PracticeData } from '@/lib/known/practiceData'
 import { type } from '@/lib/design/type'
 import { REPORT_PAID_V2 } from '@/lib/known/reportFlags'
 import { ACTIVE_FACET_CAP } from '@/lib/known/practiceConfig'
-import { writePicks } from '@/lib/known/practicePicks'
+import { writePicks, type PickSource } from '@/lib/known/practicePicks'
+import { PRACTICE_DAILY } from '@/lib/known/practiceFlags'
 
 interface ManageRow {
   facetId: string
@@ -62,11 +63,14 @@ export default function ManagePracticePage() {
   // From the report (NEXT_PUBLIC_REPORT_PAID_V2): ?pick=a,b,c shows those
   // traits as suggestions. Nothing is switched on until "Start these".
   const [pending, setPending] = useState<string[]>([])
+  const [pickSource, setPickSource] = useState<PickSource>('strongest')
   const [confirming, setConfirming] = useState(false)
   useEffect(() => {
     if (!REPORT_PAID_V2) return
-    const raw = new URLSearchParams(window.location.search).get('pick')
+    const search = new URLSearchParams(window.location.search)
+    const raw = search.get('pick')
     if (raw) setPending(raw.split(',').map((x) => x.trim()).filter(Boolean).slice(0, ACTIVE_FACET_CAP))
+    setPickSource(search.get('from') === 'added' ? 'added' : 'strongest')
   }, [])
 
   // Returns whether the refresh succeeded — a toggle can succeed in the
@@ -137,16 +141,26 @@ export default function ManagePracticePage() {
     const supabase = createClient()
     const toStart = pending.filter((f) => rows.some((r) => r.facetId === f && !r.active))
     let started = 0
+    let stopped = false
     for (const f of toStart) {
       const result = await activateFacet(supabase, userId, f, 'base_assessment')
       if (result.ok) { started++; continue }
-      setMessage(result.reason === 'cap'
-        ? `You can follow ${ACTIVE_FACET_CAP} traits at a time. ${started > 0 ? `${started} started. ` : ''}Turn one off to make room for the rest.`
-        : 'Something went wrong. Try again in a moment.')
+      stopped = true
+      if (result.reason === 'cap') {
+        // Name what is already on, so it's clear what to turn off.
+        const fresh = await fetchPracticeData(supabase, userId).catch(() => null)
+        const on = fresh ? activeActivations(fresh).map((a) => practiceName(a.facet_id, words)) : []
+        const left = toStart.slice(started).map((x) => practiceName(x, words))
+        setMessage(`You can follow ${ACTIVE_FACET_CAP} traits at a time${on.length ? `, and you already follow ${listWords(on)}` : ''}. Turn one off below to add ${listWords(left)}.`)
+      } else {
+        setMessage('Something went wrong. Try again in a moment.')
+      }
       break
     }
-    await load(supabase, userId)
     setPending([]); writePicks([])
+    // All started: the next step is the practice itself, not this list.
+    if (!stopped && PRACTICE_DAILY) { router.push('/practice?notice=started'); return }
+    await load(supabase, userId)
     setConfirming(false)
   }
 
@@ -197,7 +211,10 @@ export default function ManagePracticePage() {
         <div style={{ margin: '16px 28px 0 28px', padding: '14px 16px', borderRadius: 12, background: '#FFFFFF', border: '1px solid #E5E1D5' }}>
           <p style={{ ...type.ui, margin: '0 0 4px' }}>Suggested from your report</p>
           <p className="font-sans text-charcoal-soft" style={{ ...type.meta, margin: '0 0 10px' }}>
-            {pendingRows.map((f) => practiceName(f, words)).join(', ')}. Nothing is switched on until you start them.
+            {pickSource === 'added'
+              ? `The traits you added from your report: ${listWords(pendingRows.map((f) => practiceName(f, words)))}.`
+              : `Your ${pendingRows.length === 1 ? 'most pronounced trait' : `${pendingRows.length} most pronounced traits`} from your report: ${listWords(pendingRows.map((f) => practiceName(f, words)))}.`}
+            {' '}Nothing is switched on until you start them.
           </p>
           <button type="button" disabled={confirming} onClick={() => confirmPending(rows)} className="font-sans font-medium"
             style={{ ...type.ui, minHeight: 44, padding: '0 16px', borderRadius: 10, border: 0, background: '#262420', color: '#F7F4ED', cursor: 'pointer' }}>
@@ -229,7 +246,8 @@ export default function ManagePracticePage() {
         )}
       </div>
 
-      <div style={{ padding: '16px 28px 32px 28px' }}>
+      {/* Pinned to the bottom, so the way on is always in view. */}
+      <div style={{ position: 'sticky', bottom: 0, padding: '16px 28px 28px 28px', background: 'linear-gradient(to top, #F7F4ED 75%, rgba(247,244,237,0))' }}>
         <Link
           href="/practice"
           className="font-sans font-medium"

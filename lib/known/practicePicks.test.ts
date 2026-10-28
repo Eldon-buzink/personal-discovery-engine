@@ -12,6 +12,6 @@ test('toggle adds, removes and refuses a fifth', () => {
 })
 
 test('manage link uses the picks, else the strongest four', () => {
-  assert.equal(manageHref(['Trust'], ['A', 'B', 'C', 'D', 'E']), '/practice/manage?pick=Trust')
-  assert.equal(manageHref([], ['A', 'B', 'C', 'D', 'E']), `/practice/manage?pick=${encodeURIComponent('A,B,C,D')}`)
+  assert.equal(manageHref(['Trust'], ['A', 'B', 'C', 'D', 'E']), '/practice/manage?pick=Trust&from=added')
+  assert.equal(manageHref([], ['A', 'B', 'C', 'D', 'E']), `/practice/manage?pick=${encodeURIComponent('A,B,C,D')}&from=strongest`)
 })

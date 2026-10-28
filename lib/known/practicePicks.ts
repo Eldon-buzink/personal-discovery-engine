@@ -29,8 +29,13 @@ export function togglePick(picks: string[], facet: string): ToggleResult {
   return { picks: [...picks, facet], atCap: false }
 }
 
-/** The Manage link: the picks, or the strongest traits when none are picked. */
+/**
+ * The Manage link: the picks, or the strongest traits when none are picked.
+ * `from` tells Manage which, so it can say why these are suggested.
+ */
 export function manageHref(picks: string[], strongest: string[]): string {
   const list = (picks.length ? picks : strongest).slice(0, ACTIVE_FACET_CAP)
-  return `/practice/manage?pick=${encodeURIComponent(list.join(','))}`
+  return `/practice/manage?pick=${encodeURIComponent(list.join(','))}&from=${picks.length ? 'added' : 'strongest'}`
 }
+
+export type PickSource = 'added' | 'strongest'

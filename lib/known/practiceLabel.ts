@@ -50,3 +50,9 @@ export function traitEndsLine(facet: string): string {
 export function practiceName(facet: string, words: Map<string, string>): string {
   return words.get(facet) ?? traitEndsName(facet)
 }
+
+/** "A", "A and B", "A, B and C". */
+export function listWords(words: string[]): string {
+  if (words.length <= 1) return words[0] ?? ''
+  return `${words.slice(0, -1).join(', ')} and ${words[words.length - 1]}`
+}

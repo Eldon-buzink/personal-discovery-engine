@@ -63,6 +63,7 @@ const CANDIDATES_SHOWN = 5
 const NOTICE_COPY: Record<string, string> = {
   'already-active': "This one's already active. Nothing changed.",
   'at-cap': "Your account's set up, but you're at your check-in limit. Manage your practice to make room for this one.",
+  started: 'Your practice is set up. Check in once a day. It takes about a minute.',
 }
 
 // Prefix for the per-activation, per-browser-session dismissal flag — not

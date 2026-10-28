@@ -1,6 +1,12 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { practiceName, traitEndsLine, traitEndsName } from './practiceLabel'
+import { listWords, practiceName, traitEndsLine, traitEndsName } from './practiceLabel'
+
+test('lists read naturally', () => {
+  assert.equal(listWords(['A']), 'A')
+  assert.equal(listWords(['A', 'B']), 'A and B')
+  assert.equal(listWords(['A', 'B', 'C']), 'A, B and C')
+})
 
 test('own word first, else the two ends, never the science name', () => {
   const words = new Map([['Anxiety', 'Watchful']])
