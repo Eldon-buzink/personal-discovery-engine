@@ -2,11 +2,12 @@
 
 /**
  * The day's check-in across every active trait (NEXT_PUBLIC_PRACTICE_DAILY):
- * one screen, one save, instead of opening each trait on its own. Each trait
- * keeps its own question and answers (lib/known/checkInOptions.ts) and its
- * own optional note; storage is still one check_ins row per trait per day
- * (lib/known/dailyCheckIn.ts). Traits left unanswered write nothing. If the
- * day's check-in already happened, the answers load back in to edit.
+ * one trait at a time, in one flow, instead of opening each trait on its
+ * own. Each trait keeps its own question and answers
+ * (lib/known/checkInOptions.ts) and an optional note. Each answer is saved
+ * when you move on, so leaving halfway keeps what is done; storage is still
+ * one check_ins row per trait per day (lib/known/dailyCheckIn.ts). Coming
+ * back later the same day starts at the first trait not yet answered.
  */
 
 import { useEffect, useState } from 'react'
@@ -23,22 +24,26 @@ import { dailyRows, dailyUnlocks, type DailyAnswer, type DailyItem } from '@/lib
 import { directionalAccent } from '@/lib/known/practiceTokens'
 import { PRACTICE_DAILY } from '@/lib/known/practiceFlags'
 import CheckInAnswerRows from '@/components/known/practice/CheckInAnswerRows'
+import TraitLibraryLink from '@/components/known/practice/TraitLibraryLink'
 import { type } from '@/lib/design/type'
 
-type Done = { logged: { activationId: string; facetId: string; option: string }[]; unlocks: ReturnType<typeof dailyUnlocks> }
+type Unlock = ReturnType<typeof dailyUnlocks>[number]
 
 export default function DailyCheckInPage() {
   const router = useRouter()
   const [userId, setUserId] = useState<string | null>(null)
   const [items, setItems] = useState<DailyItem[] | null>(null)
   const [answers, setAnswers] = useState<Map<string, DailyAnswer>>(new Map())
+  // What is actually saved for today, per trait (answers can hold an unsaved choice).
+  const [saved, setSaved] = useState<Map<string, DailyAnswer>>(new Map())
   const [noteOpen, setNoteOpen] = useState<Set<string>>(new Set())
   const [words, setWords] = useState<Map<string, string>>(new Map())
-  const [alreadyToday, setAlreadyToday] = useState(false)
   const [isFirst, setIsFirst] = useState(false)
+  const [step, setStep] = useState(0)
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState<string | null>(null)
-  const [done, setDone] = useState<Done | null>(null)
+  const [unlocks, setUnlocks] = useState<Unlock[]>([])
+  const [finished, setFinished] = useState(false)
 
   useEffect(() => {
     if (!PRACTICE_DAILY) { router.replace('/practice'); return }
@@ -65,10 +70,14 @@ export default function DailyCheckInPage() {
           checkIns: rows.filter((r) => r.facet_activation_id === a.id).map((r) => ({ check_in_date: r.check_in_date, response_option: r.response_option })),
         }))
         const todays = rows.filter((r) => r.check_in_date === today)
-        setAnswers(new Map(todays.map((r) => [r.facet_activation_id, { option: r.response_option, note: r.note ?? '' }])))
+        const todayAnswers = new Map(todays.map((r) => [r.facet_activation_id, { option: r.response_option, note: r.note ?? '' }]))
+        setAnswers(todayAnswers)
+        setSaved(new Map(todayAnswers))
         setNoteOpen(new Set(todays.filter((r) => r.note).map((r) => r.facet_activation_id)))
-        setAlreadyToday(todays.length > 0)
         setIsFirst(rows.length === 0)
+        // Start at the first trait not answered today; all answered: the first.
+        const firstOpen = loaded.findIndex((i) => !todays.some((t) => t.facet_activation_id === i.activationId))
+        setStep(firstOpen === -1 ? 0 : firstOpen)
         setItems(loaded)
       } catch (err) {
         console.error('[DailyCheckIn] load error:', err)
@@ -83,54 +92,37 @@ export default function DailyCheckInPage() {
     return next
   })
 
-  async function save() {
+  // Save this trait's answer (if any), then go on to the next or finish.
+  async function next() {
     if (!userId || !items) return
+    const item = items[step]
     const today = todayLocalDateString()
-    const rows = dailyRows(items, answers, userId, today)
-    if (rows.length === 0) return
-    setSaving(true); setError(null)
-    const { error: e } = await createClient().from('check_ins').upsert(rows, { onConflict: 'facet_activation_id,check_in_date' })
-    setSaving(false)
-    if (e) { console.error('[DailyCheckIn] save error:', e.message); setError('That did not save. Try again in a moment.'); return }
-    setDone({
-      logged: rows.map((r) => ({ activationId: r.facet_activation_id, facetId: items.find((i) => i.activationId === r.facet_activation_id)!.facetId, option: r.response_option })),
-      unlocks: dailyUnlocks(items, answers, today),
-    })
+    const rows = dailyRows([item], answers, userId, today)
+    if (rows.length) {
+      setSaving(true); setError(null)
+      const found = dailyUnlocks([item], answers, today)
+      const { error: e } = await createClient().from('check_ins').upsert(rows, { onConflict: 'facet_activation_id,check_in_date' })
+      setSaving(false)
+      if (e) { console.error('[DailyCheckIn] save error:', e.message); setError('That did not save. Try again in a moment.'); return }
+      setUnlocks((u) => [...u.filter((x) => x.activationId !== item.activationId), ...found])
+      setSaved((m) => new Map(m).set(item.activationId, answers.get(item.activationId)!))
+      // Today now counts as saved for this trait (going back and forth never unlocks twice).
+      setItems((list) => list!.map((i) => i.activationId !== item.activationId || i.checkIns.some((c) => c.check_in_date === today)
+        ? i : { ...i, checkIns: [...i.checkIns, { check_in_date: today, response_option: rows[0].response_option }] }))
+    }
+    if (step + 1 < items.length) setStep(step + 1)
+    else setFinished(true)
+    window.scrollTo(0, 0)
   }
 
-  if (done) {
-    return (
-      <div className="min-h-screen bg-cream flex flex-col items-center px-6" style={{ paddingTop: 72, paddingBottom: 48 }}>
-        <div className="w-full max-w-md flex flex-col items-center text-center">
-          <div style={{ width: 40, height: 40, borderRadius: '50%', background: directionalAccent, display: 'flex', alignItems: 'center', justifyContent: 'center', marginBottom: 16 }}>
-            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M5 13l4 4L19 7" stroke="#F7F4ED" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" /></svg>
-          </div>
-          <h1 className="font-display font-normal text-display-3 text-charcoal" style={{ marginBottom: 14 }}>Checked in</h1>
-          <p className="font-sans text-meta text-muted" style={{ margin: '0 0 8px' }}>What you noticed today</p>
-          <ul style={{ listStyle: 'none', margin: 0, padding: 0, width: '100%', borderTop: '1px solid #E5E1D5' }}>
-            {done.logged.map((l) => (
-              <li key={l.activationId} style={{ display: 'flex', justifyContent: 'space-between', gap: 12, padding: '10px 2px', borderBottom: '1px solid #E5E1D5' }}>
-                <span className="font-sans text-meta text-muted">{practiceName(l.facetId, words)}</span>
-                <span className="font-sans text-body text-charcoal">{checkInOptionWord(l.facetId, l.option)}</span>
-              </li>
-            ))}
-          </ul>
-          {done.unlocks.map((u) => (
-            <div key={u.activationId} style={{ marginTop: 18, padding: '14px 16px', borderRadius: 12, background: '#FFFFFF', border: '1px solid #E5E1D5', width: '100%', boxSizing: 'border-box' }}>
-              <p className="font-sans text-body text-charcoal-soft" style={{ margin: 0 }}>
-                {practiceName(u.facetId, words)}: {formatUnlockMoment(u.moment)}
-              </p>
-              <Link href={`/practice/${u.activationId}/report`} className="font-sans font-medium text-ui text-charcoal" style={{ display: 'inline-flex', alignItems: 'center', minHeight: 44, textDecoration: 'underline' }}>
-                See your report
-              </Link>
-            </div>
-          ))}
-          <Link href="/practice" className="font-sans font-medium" style={{ ...type.ui, display: 'block', width: '100%', boxSizing: 'border-box', marginTop: 28, padding: 15, borderRadius: 10, background: '#262420', color: '#F7F4ED', textAlign: 'center' }}>
-            Back to your practice
-          </Link>
-        </div>
-      </div>
-    )
+  // Move on without saving: put back what was saved today, or clear the choice.
+  function skip() {
+    if (!items) return
+    const id = items[step].activationId
+    setAnswers((prev) => { const n = new Map(prev); const s = saved.get(id); if (s) n.set(id, s); else n.delete(id); return n })
+    if (step + 1 < items.length) setStep(step + 1)
+    else setFinished(true)
+    window.scrollTo(0, 0)
   }
 
   if (!items) {
@@ -141,73 +133,109 @@ export default function DailyCheckInPage() {
     )
   }
 
-  const answered = items.filter((i) => answers.get(i.activationId)?.option).length
+  if (finished) {
+    const logged = items.filter((i) => saved.get(i.activationId)?.option)
+    return (
+      <div className="min-h-screen bg-cream flex flex-col items-center px-6" style={{ paddingTop: 56, paddingBottom: 48 }}>
+        <div className="w-full max-w-md flex flex-col items-center text-center">
+          <div style={{ width: 40, height: 40, borderRadius: '50%', background: directionalAccent, display: 'flex', alignItems: 'center', justifyContent: 'center', marginBottom: 16 }}>
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M5 13l4 4L19 7" stroke="#F7F4ED" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" /></svg>
+          </div>
+          <h1 className="font-display font-normal text-display-3 text-charcoal" style={{ marginBottom: 14 }}>
+            {logged.length ? 'Checked in' : 'Nothing logged today'}
+          </h1>
+          {logged.length > 0 && (
+            <>
+              <p className="font-sans text-meta text-muted" style={{ margin: '0 0 8px' }}>What you noticed today</p>
+              <ul style={{ listStyle: 'none', margin: 0, padding: 0, width: '100%', borderTop: '1px solid #E5E1D5' }}>
+                {logged.map((l) => (
+                  <li key={l.activationId} style={{ display: 'flex', justifyContent: 'space-between', gap: 12, padding: '10px 2px', borderBottom: '1px solid #E5E1D5' }}>
+                    <span className="font-sans text-meta text-muted">{practiceName(l.facetId, words)}</span>
+                    <span className="font-sans text-body text-charcoal">{checkInOptionWord(l.facetId, saved.get(l.activationId)!.option)}</span>
+                  </li>
+                ))}
+              </ul>
+            </>
+          )}
+          {unlocks.map((u) => (
+            <div key={u.activationId} style={{ marginTop: 18, padding: '14px 16px', borderRadius: 12, background: '#FFFFFF', border: '1px solid #E5E1D5', width: '100%', boxSizing: 'border-box' }}>
+              <p className="font-sans text-body text-charcoal-soft" style={{ margin: 0 }}>
+                {practiceName(u.facetId, words)}: {formatUnlockMoment(u.moment)}
+              </p>
+            </div>
+          ))}
+          <Link href="/practice" className="font-sans font-medium" style={{ ...type.ui, display: 'block', width: '100%', boxSizing: 'border-box', marginTop: 28, padding: 15, borderRadius: 10, background: '#262420', color: '#F7F4ED', textAlign: 'center' }}>
+            Back to your practice
+          </Link>
+        </div>
+      </div>
+    )
+  }
+
+  const item = items[step]
+  const prompt = getCheckInPrompt(item.facetId)
+  const a = answers.get(item.activationId)
+  const open = noteOpen.has(item.activationId)
+  const last = step === items.length - 1
+  const name = practiceName(item.facetId, words)
 
   return (
     <div className="min-h-screen bg-cream flex flex-col items-center">
-      <div className="w-full max-w-md flex flex-col" style={{ minHeight: '100vh' }}>
-        <div style={{ padding: '48px 28px 0 28px', display: 'flex', flexDirection: 'column', gap: 6 }}>
-          <Link href="/practice" className="font-sans text-meta text-muted" style={{ display: 'inline-flex', alignItems: 'center', gap: 6, minHeight: 44 }}>
-            ← Your practice
-          </Link>
-          <h1 className="font-display font-normal text-display-2 text-charcoal">Today&apos;s check-in</h1>
-          <p className="font-sans text-body text-charcoal-soft" style={{ marginTop: 4 }}>
-            {alreadyToday ? 'You checked in today. Change anything that needs it.' : 'One question for each trait you follow. Answer the ones that fit today.'}
-          </p>
-          <p className="font-sans text-meta text-muted" style={{ marginTop: 4 }}>
-            {isFirst ? practicePurposeCopy(false) : 'This goes into your report as a record of what you noticed. There is no score.'}
-          </p>
-        </div>
-
-        <div style={{ padding: '8px 28px 0 28px', display: 'flex', flexDirection: 'column' }}>
-          {items.map((i, n) => {
-            const prompt = getCheckInPrompt(i.facetId)
-            const a = answers.get(i.activationId)
-            const open = noteOpen.has(i.activationId)
-            return (
-              <section key={i.activationId} aria-labelledby={`t-${i.activationId}`} style={{ padding: '28px 0', borderTop: n === 0 ? 'none' : '1px solid #E5E1D5' }}>
-                <h2 id={`t-${i.activationId}`} className="font-trait italic font-semibold text-charcoal" style={{ fontSize: 26, lineHeight: 1.2, margin: '0 0 6px' }}>
-                  {practiceName(i.facetId, words)}
-                </h2>
-                <p className="font-sans text-body text-charcoal-soft" style={{ margin: '0 0 14px' }}>{prompt.question}</p>
-                <CheckInAnswerRows options={prompt.options} selected={a?.option || null} onSelect={(id) => setAnswer(i.activationId, { option: id })} />
-                {open ? (
-                  <textarea
-                    aria-label={`Note for ${practiceName(i.facetId, words)}`}
-                    value={a?.note ?? ''}
-                    onChange={(e) => setAnswer(i.activationId, { note: e.target.value })}
-                    placeholder="A line or two is plenty"
-                    className="font-sans text-charcoal"
-                    style={{ ...type.body, width: '100%', boxSizing: 'border-box', minHeight: 64, marginTop: 12, padding: '12px 14px', borderRadius: 10, border: '1px solid #DAD3C3', background: '#FFFFFF', resize: 'none' }}
-                  />
-                ) : (
-                  <button type="button" onClick={() => setNoteOpen((s) => new Set(s).add(i.activationId))} className="font-sans text-ui text-muted" style={{ marginTop: 6, minHeight: 44, background: 'none', border: 0, padding: 0, textDecoration: 'underline', cursor: 'pointer' }}>
-                    Add a note
-                  </button>
-                )}
-              </section>
-            )
-          })}
-        </div>
-
-        <div style={{ position: 'sticky', bottom: 0, marginTop: 'auto', padding: '16px 28px 28px 28px', display: 'flex', flexDirection: 'column', gap: 8, background: 'linear-gradient(to top, #F7F4ED 75%, rgba(247,244,237,0))' }}>
-          {error && <p role="alert" className="font-sans text-meta" style={{ color: '#8a5a3d', margin: 0, textAlign: 'center' }}>{error}</p>}
-          <button
-            type="button"
-            onClick={save}
-            disabled={answered === 0 || saving}
-            className="font-sans font-medium"
-            style={{ ...type.ui, padding: 15, borderRadius: 10, border: 0, background: '#262420', color: '#F7F4ED', opacity: answered === 0 || saving ? 0.5 : 1, cursor: answered === 0 ? 'default' : 'pointer' }}
-          >
-            {saving ? 'Saving…' : alreadyToday ? 'Save changes' : 'Save check-in'}
+      <div className="w-full max-w-md flex flex-col" style={{ padding: '40px 28px 40px 28px' }}>
+        {step === 0 ? (
+          <Link href="/practice" className="font-sans text-meta text-muted" style={{ display: 'inline-flex', alignItems: 'center', minHeight: 44 }}>← Your practice</Link>
+        ) : (
+          <button type="button" onClick={() => { setStep(step - 1); setError(null) }} className="font-sans text-meta text-muted" style={{ display: 'inline-flex', alignItems: 'center', minHeight: 44, background: 'none', border: 0, padding: 0, cursor: 'pointer', alignSelf: 'flex-start' }}>
+            ← Back
           </button>
-          <p className="font-sans text-meta text-muted" style={{ margin: 0, textAlign: 'center' }}>
-            {answered} of {items.length} answered{answered < items.length ? '. The rest can wait.' : ''}
-          </p>
-          <Link href="/practice" className="font-sans text-meta text-muted" style={{ display: 'block', textAlign: 'center', padding: 8 }}>
-            Skip today
-          </Link>
+        )}
+
+        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', margin: '10px 0 22px' }}>
+          <p className="font-sans text-meta text-muted" style={{ margin: 0 }}>Today&apos;s check-in · {step + 1} of {items.length}</p>
+          <div aria-hidden="true" style={{ display: 'flex', gap: 6 }}>
+            {items.map((x, n) => (
+              <span key={x.activationId} style={{ width: 8, height: 8, borderRadius: '50%', background: n === step ? '#262420' : answers.get(x.activationId)?.option ? '#8C8A83' : '#DAD3C3' }} />
+            ))}
+          </div>
         </div>
+
+        <h1 className="font-trait italic font-semibold text-charcoal" style={{ fontSize: 30, lineHeight: 1.15, margin: '0 0 4px' }}>{name}</h1>
+        <TraitLibraryLink facet={item.facetId} />
+        <p className="font-sans text-body text-charcoal-soft" style={{ margin: '14px 0 4px' }}>{prompt.question}</p>
+        <p className="font-sans text-meta text-muted" style={{ margin: '0 0 16px' }}>
+          {isFirst && step === 0 ? practicePurposeCopy(false) : 'This goes into your report as a record of what you noticed. There is no score.'}
+        </p>
+
+        <CheckInAnswerRows options={prompt.options} selected={a?.option || null} onSelect={(id) => setAnswer(item.activationId, { option: id })} />
+
+        {open ? (
+          <textarea
+            aria-label={`Note for ${name}`}
+            value={a?.note ?? ''}
+            onChange={(e) => setAnswer(item.activationId, { note: e.target.value })}
+            placeholder="A line or two is plenty"
+            className="font-sans text-charcoal"
+            style={{ ...type.body, width: '100%', boxSizing: 'border-box', minHeight: 64, marginTop: 12, padding: '12px 14px', borderRadius: 10, border: '1px solid #DAD3C3', background: '#FFFFFF', resize: 'none' }}
+          />
+        ) : (
+          <button type="button" onClick={() => setNoteOpen((s) => new Set(s).add(item.activationId))} className="font-sans text-ui text-muted" style={{ marginTop: 6, minHeight: 44, background: 'none', border: 0, padding: 0, textDecoration: 'underline', cursor: 'pointer', alignSelf: 'flex-start' }}>
+            Add a note
+          </button>
+        )}
+
+        {error && <p role="alert" className="font-sans text-meta" style={{ color: '#8a5a3d', margin: '12px 0 0' }}>{error}</p>}
+        <button
+          type="button"
+          onClick={next}
+          disabled={!a?.option || saving}
+          className="font-sans font-medium"
+          style={{ ...type.ui, marginTop: 20, padding: 15, borderRadius: 10, border: 0, background: '#262420', color: '#F7F4ED', opacity: !a?.option || saving ? 0.5 : 1, cursor: a?.option ? 'pointer' : 'default' }}
+        >
+          {saving ? 'Saving…' : last ? 'Finish' : 'Next'}
+        </button>
+        <button type="button" onClick={skip} className="font-sans text-meta text-muted" style={{ minHeight: 44, marginTop: 4, background: 'none', border: 0, cursor: 'pointer' }}>
+          {last ? 'Skip this one and finish' : 'Skip this one'}
+        </button>
       </div>
     </div>
   )
