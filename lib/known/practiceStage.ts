@@ -91,18 +91,6 @@ export function formatStageProgress(result: StageResult): string[] | null {
   ]
 }
 
-// Plain form for the practice cards (NEXT_PUBLIC_PRACTICE_DAILY): says what
-// the step means and what comes next, instead of "Step 1 of 3: Collecting".
-export function formatStagePlain(result: StageResult): string {
-  if (result.stage === 'collecting') {
-    return `Getting to know this trait. A week with ${WEEKLY_CHECKIN_FLOOR} check-ins gives you a first picture.`
-  }
-  if (result.stage === 'first_picture') {
-    return `First picture ready. After ${result.checkInsNeeded} check-ins in 4 weeks you can compare it with your report. You have ${result.reportWindowCheckInCount}.`
-  }
-  return 'Enough check-ins to compare what you noticed with your report.'
-}
-
 // Compact single-line form for Practice home's card — same data, no
 // progress sentence, just "Step N of 3: Label".
 export function formatStageCompact(result: StageResult): string {

@@ -26,6 +26,8 @@ export interface PracticeHomeCardProps {
   hideCheckIn?: boolean
   /** Shown under the stage line (the practice home passes the trait library link). */
   extra?: ReactNode
+  /** Shown left of the name (the practice home passes the trait's small blob). */
+  icon?: ReactNode
 }
 
 function MaybeLink({ href, className, style, children }: { href?: string; className?: string; style?: CSSProperties; children: ReactNode }) {
@@ -37,7 +39,7 @@ function MaybeLink({ href, className, style, children }: { href?: string; classN
 }
 
 export default function PracticeHomeCard({
-  facetId, label, showBadge, bodyCopy, stageLine, checkedInToday, weeklyQualifies, weeklyProgress, hrefs, showUnlockLine = true, hideCheckIn = false, extra,
+  facetId, label, showBadge, bodyCopy, stageLine, checkedInToday, weeklyQualifies, weeklyProgress, hrefs, showUnlockLine = true, hideCheckIn = false, extra, icon,
 }: PracticeHomeCardProps) {
   return (
     <div
@@ -57,7 +59,8 @@ export default function PracticeHomeCard({
         </p>
       )}
       <MaybeLink href={hrefs?.detail} style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
-        <span className="font-display font-normal text-display-4 text-charcoal">
+        <span className="font-display font-normal text-display-4 text-charcoal" style={icon ? { display: 'flex', alignItems: 'center', gap: 10 } : undefined}>
+          {icon}
           {label ?? facetDisplayLabel(facetId)}
         </span>
         <p className="font-sans text-body text-charcoal-soft">

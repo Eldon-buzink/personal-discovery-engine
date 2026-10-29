@@ -1,12 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { computeStage, formatStageProgress, formatStageCompact, formatStagePlain } from './practiceStage'
-
-test('plain stage lines say what the step means and what comes next', () => {
-  assert.equal(formatStagePlain(computeStage(0, 2)), 'Getting to know this trait. A week with 3 check-ins gives you a first picture.')
-  assert.equal(formatStagePlain(computeStage(1, 5)), 'First picture ready. After 9 check-ins in 4 weeks you can compare it with your report. You have 5.')
-  assert.equal(formatStagePlain(computeStage(2, 9)), 'Enough check-ins to compare what you noticed with your report.')
-})
+import { computeStage, formatStageProgress, formatStageCompact } from './practiceStage'
 import { COMPARISON_MIN_CHECKINS } from './practiceConfig'
 
 test('zero qualifying weeks and zero report-window check-ins is stage 1: collecting', () => {

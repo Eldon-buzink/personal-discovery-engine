@@ -2,14 +2,15 @@
 
 import { useEffect, useRef, useState } from 'react'
 import Link from 'next/link'
-import { format, startOfDay, startOfISOWeek } from 'date-fns'
+import { format, startOfDay, startOfISOWeek, subWeeks } from 'date-fns'
 import { weekKey } from '@/lib/known/weekSummary'
-import { reviewStatuses } from '@/lib/known/practiceReviews'
+import { readSeenReviews, reviewStatuses } from '@/lib/known/practiceReviews'
 import { affirmationIndex } from '@/lib/known/affirmations'
 import { ACTIVE_FACET_CAP } from '@/lib/known/practiceConfig'
 import AffirmationCard from '@/components/known/practice/AffirmationCard'
 import TraitLibraryLink from '@/components/known/practice/TraitLibraryLink'
-import { StageDots, TimeTrack, WeekDays } from '@/components/known/practice/ProgressBits'
+import { TimeTrack, WeekDays } from '@/components/known/practice/ProgressBits'
+import { SmallBlob } from '@/components/known/practice/TraitVisuals'
 import { useRouter } from 'next/navigation'
 import { createClient } from '@/lib/supabase/client'
 import { FACET_DESCRIPTIONS } from '@/lib/known/scoring'
@@ -34,7 +35,7 @@ import {
   type PracticeData,
 } from '@/lib/known/practiceData'
 import { formatWeeklyProgress, type WeeklyInsightResult } from '@/lib/known/weeklyInsight'
-import { formatStageCompact, formatStagePlain, type StageResult } from '@/lib/known/practiceStage'
+import { formatStageCompact, type StageResult } from '@/lib/known/practiceStage'
 import { isLowEngagement } from '@/lib/known/engagement'
 import { practicePurposeCopy } from '@/lib/known/practicePurpose'
 
@@ -100,6 +101,8 @@ export default function PracticeHomePage() {
   const [weeklyInsights, setWeeklyInsights] = useState<Map<string, WeeklyInsightResult>>(new Map())
   const [stages, setStages] = useState<Map<string, StageResult>>(new Map())
   const [weekCheckInDates, setWeekCheckInDates] = useState<string[]>([])
+  const [seenReviews, setSeenReviews] = useState<Set<string>>(new Set())
+  useEffect(() => { setSeenReviews(readSeenReviews()) }, [])
   const [notice, setNotice] = useState<string | null>(null)
   const [activatingFacet, setActivatingFacet] = useState<string | null>(null)
   const [candidateMessage, setCandidateMessage] = useState<string | null>(null)
@@ -157,8 +160,9 @@ export default function PracticeHomePage() {
       setWeeklyInsights(await fetchWeeklyInsights(supabase, uid, practiceData.activations))
       setStages(await fetchStages(supabase, uid, practiceData.activations))
       if (PRACTICE_DAILY) {
-        // This week's check-in days across every trait, for the week review's countdown.
-        const { data: week } = await supabase.from('check_ins').select('check_in_date').eq('user_id', uid).gte('check_in_date', weekKey(startOfISOWeek(new Date())))
+        // Check-in days since last Monday across every trait: last week decides
+        // whether there is a weekly review, this week is the one running.
+        const { data: week } = await supabase.from('check_ins').select('check_in_date').eq('user_id', uid).gte('check_in_date', weekKey(subWeeks(startOfISOWeek(new Date()), 1)))
         setWeekCheckInDates(((week ?? []) as { check_in_date: string }[]).map((r) => r.check_in_date))
       }
       await checkForNudge(supabase, practiceData)
@@ -388,7 +392,8 @@ export default function PracticeHomePage() {
                       ?? (PRACTICE_DAILY ? reportTraits.quotes.get(a.facet_id) ?? traitEndsLine(a.facet_id) : undefined)
                       ?? FACET_DESCRIPTIONS[a.facet_id] ?? ''}
                     extra={PRACTICE_DAILY ? <TraitLibraryLink facet={a.facet_id} newTab={false} /> : undefined}
-                    stageLine={PRACTICE_DAILY && stage ? <><StageDots step={stage.stepNumber} />{formatStagePlain(stage)}</> : stageLine}
+                    stageLine={PRACTICE_DAILY ? null : stageLine}
+                    icon={PRACTICE_DAILY ? <SmallBlob facet={a.facet_id} size={34} /> : undefined}
                     checkedInToday={checkedInToday.has(a.id)}
                     // The week's progress lives in "Your reviews" with the daily check-in.
                     weeklyQualifies={PRACTICE_DAILY ? false : weeklyQualifies}
@@ -408,24 +413,35 @@ export default function PracticeHomePage() {
           <div style={{ marginBottom: 28 }}>
             <p className="font-sans text-meta text-muted" style={{ marginBottom: 10 }}>Your reviews</p>
             <div className="flex flex-col gap-2">
-              {reviews.map((r) => (
-                <Link
-                  key={r.timing}
-                  href={r.timing === 'quarter' ? '/practice/quarterly' : `/practice/review/${r.timing}`}
-                  style={{ padding: '14px 16px', borderRadius: 12, border: '1px solid #DAD3C3', background: '#FFFFFF', display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12 }}
-                >
-                  <div>
-                    <div className="font-sans font-medium text-ui text-charcoal">{r.title}</div>
-                    <div className={`font-sans text-meta ${r.ready ? 'font-medium text-charcoal' : 'text-muted'}`} style={{ marginTop: 2 }}>{r.line}</div>
-                    <div style={{ marginTop: 10 }}>
-                      {r.timing === 'week'
-                        ? <WeekDays checkInDates={weekCheckInDates} size={18} />
-                        : r.span && <TimeTrack start={r.span.start} end={r.span.end} />}
+              {reviews.map((r) => {
+                // A finished review not opened yet goes straight to it; otherwise the status.
+                const fresh = r.latest && !seenReviews.has(r.latest.key) ? r.latest : null
+                return (
+                  <Link
+                    key={r.timing}
+                    href={fresh ? fresh.href : `/practice/review/${r.timing}`}
+                    style={{ padding: '14px 16px', borderRadius: 12, border: `1px solid ${fresh ? '#262420' : '#DAD3C3'}`, background: '#FFFFFF', display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12 }}
+                  >
+                    <div style={{ flex: 1, minWidth: 0 }}>
+                      <div className="font-sans font-medium text-ui text-charcoal" style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
+                        {fresh && <span style={{ width: 8, height: 8, borderRadius: '50%', background: '#D85A30' }} />}
+                        {r.title}
+                      </div>
+                      <div className={`font-sans text-meta ${fresh ? 'font-medium text-charcoal' : 'text-muted'}`} style={{ marginTop: 2 }}>
+                        {fresh ? `Ready: ${fresh.label}` : r.line}
+                      </div>
+                      {!fresh && (
+                        <div style={{ marginTop: 10 }}>
+                          {r.timing === 'week'
+                            ? <WeekDays checkInDates={weekCheckInDates.filter((d) => d >= weekKey(r.current.start))} size={18} />
+                            : <TimeTrack start={r.current.start} end={r.nextOn} />}
+                        </div>
+                      )}
                     </div>
-                  </div>
-                  <span aria-hidden="true" className="font-sans text-muted" style={{ fontSize: 16, flexShrink: 0 }}>→</span>
-                </Link>
-              ))}
+                    <span aria-hidden="true" className="font-sans text-muted" style={{ fontSize: 16, flexShrink: 0 }}>→</span>
+                  </Link>
+                )
+              })}
             </div>
           </div>
         )}

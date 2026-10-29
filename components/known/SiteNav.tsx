@@ -5,6 +5,7 @@ import dynamic from 'next/dynamic'
 import { useEffect, useRef, useState } from 'react'
 import { usePathname, useRouter } from 'next/navigation'
 import { css } from '@/lib/design/type'
+import { PRACTICE_DAILY } from '@/lib/known/practiceFlags'
 
 // SiteNav mounts on every page, including static blog/marketing pages that
 // never open the paywall — PaywallModal pulls in the Stripe Elements SDK
@@ -105,6 +106,8 @@ const navCSS = `
   .sn-avatar{width:40px;height:40px;border-radius:50%;border:1px solid rgba(38,36,32,0.12);background:transparent;display:flex;align-items:center;justify-content:center;cursor:pointer;color:${ink};
     transition:background-color var(--dur-ui) var(--ease);}
   .sn-avatar:hover{background:rgba(38,36,32,0.05);}
+  .sn-dot{position:absolute;top:6px;right:6px;width:9px;height:9px;border-radius:50%;background:#D85A30;box-shadow:0 0 0 2px #F7F4ED;}
+  .sn-dot-inline{width:8px;height:8px;border-radius:50%;background:#D85A30;flex-shrink:0;}
   .sn-menu{position:absolute;right:0;top:48px;min-width:190px;padding:8px;border-radius:16px;background:rgba(247,244,237,0.96);
     border:1px solid rgba(38,36,32,0.08);box-shadow:0 8px 40px -12px rgba(38,36,32,0.28);}
   .sn-item{${css.ui}font-weight:400;display:flex;align-items:center;width:100%;min-height:40px;padding:0 12px;border:none;border-radius:10px;background:none;color:${ink};text-align:left;text-decoration:none;cursor:pointer;}
@@ -140,6 +143,7 @@ export default function SiteNav() {
   const [isAuthenticated, setIsAuthenticated] = useState(false)
   const [userId, setUserId] = useState<string | null>(null)
   const [paywallOpen, setPaywallOpen] = useState(false)
+  const [newReviews, setNewReviews] = useState<{ href: string; label: string }[]>([])
 
   useEffect(() => {
     const info = readSessionInfo()
@@ -160,6 +164,21 @@ export default function SiteNav() {
           import('@/lib/known/paywall').then(({ fetchIsPaid }) =>
             fetchIsPaid(session.user.id).then((paid) => { if (paid) setCtaState('report') }))
         }
+        // A finished practice review not opened yet: a dot on the account icon
+        // and a link in its menu (NEXT_PUBLIC_PRACTICE_DAILY).
+        if (session && PRACTICE_DAILY) {
+          const uid = session.user.id
+          Promise.all([
+            supabase.from('facet_activation_periods').select('started_at').eq('user_id', uid).is('ended_at', null),
+            supabase.from('check_ins').select('check_in_date').eq('user_id', uid).gte('check_in_date', new Date(Date.now() - 120 * 86_400_000).toLocaleDateString('en-CA')),
+            import('@/lib/known/practiceReviews'),
+          ]).then(([periods, checkIns, reviews]) => {
+            const starts = ((periods.data ?? []) as { started_at: string }[]).map((p) => p.started_at)
+            if (!starts.length) { setNewReviews([]); return }
+            const dates = ((checkIns.data ?? []) as { check_in_date: string }[]).map((c) => c.check_in_date)
+            setNewReviews(reviews.unseenReviews(reviews.reviewStatuses(starts, dates), reviews.readSeenReviews()).map((r) => ({ href: r.href, label: `${reviews.REVIEW_TITLES[r.timing]} ready` })))
+          }).catch(() => setNewReviews([]))
+        } else setNewReviews([])
       })
     })
   }, [pathname])
@@ -229,17 +248,24 @@ export default function SiteNav() {
                   type="button"
                   className="sn-avatar"
                   onClick={() => setAccountOpen(v => !v)}
-                  aria-label="Account"
+                  aria-label={newReviews.length ? 'Account, a review is ready' : 'Account'}
                   aria-expanded={accountOpen}
                   aria-haspopup="menu"
+                  style={{ position: 'relative' }}
                 >
                   <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" aria-hidden="true">
                     <circle cx="12" cy="8.5" r="3.5" />
                     <path d="M5 19.5c1.4-3.2 4-4.8 7-4.8s5.6 1.6 7 4.8" />
                   </svg>
+                  {newReviews.length > 0 && <span className="sn-dot" aria-hidden="true" />}
                 </button>
                 {accountOpen && (
                   <div role="menu" className="sn-menu">
+                    {newReviews.map((r) => (
+                      <Link key={r.href} href={r.href} role="menuitem" className="sn-item" style={{ fontWeight: 500, gap: 8 }}>
+                        <span className="sn-dot-inline" aria-hidden="true" />{r.label}
+                      </Link>
+                    ))}
                     {ACCOUNT_LINKS.map(l => (
                       <Link key={l.href} href={l.href} role="menuitem" className="sn-item">{l.label}</Link>
                     ))}
@@ -255,13 +281,15 @@ export default function SiteNav() {
               onClick={() => setMenuOpen(v => !v)}
               aria-expanded={menuOpen}
               aria-controls="sn-panel"
-              aria-label={menuOpen ? 'Close menu' : 'Open menu'}
+              aria-label={menuOpen ? 'Close menu' : newReviews.length ? 'Open menu, a review is ready' : 'Open menu'}
+              style={{ position: 'relative' }}
             >
               <svg width="20" height="20" viewBox="0 0 20 20" aria-hidden="true">
                 {menuOpen
                   ? <path d="M5 5l10 10M15 5L5 15" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" />
                   : <path d="M3 6h14M3 10h14M3 14h14" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" />}
               </svg>
+              {!menuOpen && newReviews.length > 0 && <span className="sn-dot" aria-hidden="true" />}
             </button>
           </div>
         </nav>
@@ -269,6 +297,11 @@ export default function SiteNav() {
         {/* ── Phone panel ─────────────────────────────────────────────────── */}
         {menuOpen && (
           <div id="sn-panel" className="sn-panel">
+            {newReviews.map((r) => (
+              <Link key={r.href} href={r.href} className="sn-item" onClick={() => setMenuOpen(false)} style={{ fontWeight: 500, gap: 8 }}>
+                <span className="sn-dot-inline" aria-hidden="true" />{r.label}
+              </Link>
+            ))}
             {[...links, ...(isAuthenticated ? ACCOUNT_LINKS : [])].map(l => (
               <Link
                 key={l.href} href={l.href} className="sn-item"
