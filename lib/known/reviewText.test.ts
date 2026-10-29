@@ -68,6 +68,7 @@ test('monthly sentences: counts with the report, week by week, co-occurrence and
   assert.equal(monthCountsSentence('Anxiety', [...P(...Array(13).fill('mid')), ...P(...Array(9).fill('high'))], 'mid'), '13 of 22 check-ins were Alert, 9 were Watchful. Your report found Alert.')
   assert.equal(monthCountsSentence('Self-Discipline', P('high', 'high', 'mid', 'low'), null), '2 of 4 check-ins were Disciplined, 1 was Fluid and 1 was Steady.')
   assert.equal(weekByWeekLine('Anxiety', [P('mid', 'mid', 'high'), P('high', 'mid'), P('mid', 'high', 'mid', 'high'), P('high', 'high', 'mid')]), 'Week by week: Alert, too few check-ins, an even mix, Watchful.')
+  assert.equal(weekByWeekLine('Anxiety', [P('mid'), P('high', 'mid'), P(), P('high')]), 'Week by week shows once a week has 3 check-in days.')
   const month = days(['high', 'high', 'high', 'high', 'mid', 'high', 'high'], [{ tags: ['work'] }, { tags: ['work'] }, { tags: ['work'] }, { tags: ['work'] }, {}, {}, {}])
   assert.deepEqual(cooccurrenceLines('Anxiety', month, (t) => t), ['Watchful tends to come with work: on 4 of 6 Watchful days you tagged work.'])
   assert.equal(sustainedSentence('Self-Discipline', [P('mid', 'mid', 'mid'), P('high', 'high', 'mid'), P('high', 'high', 'high'), P('high', 'mid', 'high')]), 'For the last 3 weeks, your most common answer was Disciplined.')

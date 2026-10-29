@@ -123,6 +123,7 @@ export function monthCountsSentence(facet: string, days: { position: Position }[
 
 /** "Week by week: Alert, Watchful, an even mix, too few check-ins." */
 export function weekByWeekLine(facet: string, weeks: { position: Position }[][]): string {
+  if (weeks.every((wk) => wk.length < TRAIT_WEEK_MIN)) return `Week by week shows once a week has ${TRAIT_WEEK_MIN} check-in days.`
   const parts = weeks.map((wk) => {
     if (wk.length < TRAIT_WEEK_MIN) return 'too few check-ins'
     const top = mostCommon(wk)
