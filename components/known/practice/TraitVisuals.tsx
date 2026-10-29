@@ -20,13 +20,13 @@ export const traitColour = (facet: string) => CLUSTER_COLOURS[domainOf(facet) ??
  * single blob at about 37% of its canvas width, so a canvas 2.7x the size,
  * cropped around its centre, gives a blob that fills the box.
  */
-export function SmallBlob({ facet, size = 36 }: { facet: string; size?: number }) {
+export function SmallBlob({ facet, size = 36, colour }: { facet: string; size?: number; colour?: [number, number, number] }) {
   const canvas = size * 2.7
   const scale = canvas / 500
   return (
     <span aria-hidden="true" style={{ display: 'inline-block', position: 'relative', width: size, height: size, flexShrink: 0, pointerEvents: 'none' }}>
       <span style={{ position: 'absolute', width: canvas, left: size / 2 - 250 * scale, top: size / 2 - 160 * scale }}>
-        <BlobCluster traits={[{ facet, word: '', strength: 2 }]} hueOf={() => traitColour(facet)} onSelect={() => {}} />
+        <BlobCluster traits={[{ facet, word: '', strength: 2 }]} hueOf={() => colour ?? traitColour(facet)} onSelect={() => {}} />
       </span>
     </span>
   )
