@@ -20,12 +20,12 @@ test('the Emotional range cluster gets no experiment offers', () => {
   assert.deepEqual(optionsFor('Anxiety', 'high', 'work', { includeDrafts: true }), [])
 })
 
-test('seeds are well formed: real traits, unique ids, first person, no dashes', () => {
+test('seeds are well formed: real traits, unique ids, a first-person plan, no dashes', () => {
   const ids = EXPERIMENT_LIBRARY.map((o) => o.id)
   assert.equal(new Set(ids).size, ids.length)
   for (const o of EXPERIMENT_LIBRARY) {
     assert.ok(o.facet in TRAIT_WORDS, o.facet)
-    assert.ok(/^If (I|my) /.test(o.if) && /^then I will /.test(o.then), o.id)
+    assert.ok(/^If /.test(o.if) && /^then I will /.test(o.then), o.id) // the situation, then a first-person plan
     assert.ok(!/—|–/.test(o.if + o.then), o.id)
   }
 })
