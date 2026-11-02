@@ -82,6 +82,8 @@ export interface Finding {
   p: number
   /** Stable id: answer|a|b (the window and trait are added by the caller). */
   key: string
+  /** The dates in each group, joined; two findings with the same two groups are one contrast. */
+  groups: string
 }
 
 // ── Fisher exact (one-sided, upper tail for group A) ─────────────────────────
@@ -131,6 +133,8 @@ function sameWayInBothHalves(hi: CheckDay[], lo: CheckDay[], answer: Position): 
 function compare(kind: Finding['kind'], aTag: Tag | 'others', bTag: Tag | 'others', A: CheckDay[], B: CheckDay[], rule: FindingRule): Finding[] {
   if (A.length < rule.minDays || B.length < rule.minDays) return []
   if (new Set(A.map((d) => weekId(d.date))).size < rule.minWeeks || new Set(B.map((d) => weekId(d.date))).size < rule.minWeeks) return []
+  const sig = (ds: CheckDay[]) => ds.map((d) => d.date).sort().join(',')
+  const groups = [sig(A), sig(B)].sort().join('|')
   const out: Finding[] = []
   for (const answer of ANSWERS) {
     for (const [hi, lo, hiTag, loTag] of [[A, B, aTag, bTag], [B, A, bTag, aTag]] as const) {
@@ -142,7 +146,7 @@ function compare(kind: Finding['kind'], aTag: Tag | 'others', bTag: Tag | 'other
       const p = fisherUpper(hiCount, hi.length, loCount, lo.length)
       if (p > rule.maxP) continue
       if (rule.halves && !sameWayInBothHalves(hi, lo, answer)) continue
-      out.push({ kind, a: hiTag, b: loTag, answer, aCount: hiCount, aTotal: hi.length, bCount: loCount, bTotal: lo.length, gap, p, key: `${answer}|${hiTag}|${loTag}` })
+      out.push({ kind, a: hiTag, b: loTag, answer, aCount: hiCount, aTotal: hi.length, bCount: loCount, bTotal: lo.length, gap, p, key: `${answer}|${hiTag}|${loTag}`, groups })
     }
   }
   return out
@@ -171,12 +175,14 @@ export function rankFindings(fs: Finding[]): Finding[] {
 /**
  * One headline, at most MORE_CAP more. One contrast (the same two groups) is
  * one finding, whichever answer showed it, so "More" never repeats the
- * headline from the other side.
+ * headline from the other side. The same groups of days under other names
+ * count as the same contrast too: when every day is tagged Work or Rest,
+ * "Rest days" against "Work days" and against "other days" are one finding.
  */
 export function headline(fs: Finding[]): { headline: Finding | null; more: Finding[] } {
   const ranked = rankFindings(fs)
   const seen = new Set<string>()
-  const unique = ranked.filter((f) => { const k = [f.a, f.b].sort().join('|'); if (seen.has(k)) return false; seen.add(k); return true })
+  const unique = ranked.filter((f) => { const k = [f.a, f.b].sort().join('|'); if (seen.has(k) || seen.has(f.groups)) return false; seen.add(k); seen.add(f.groups); return true })
   return { headline: unique[0] ?? null, more: unique.slice(1, 1 + MORE_CAP) }
 }
 

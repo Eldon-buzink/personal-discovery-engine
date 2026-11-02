@@ -4,7 +4,7 @@ import type { CheckDay, Finding, Tag } from './findings'
 import type { Position } from './reviewRules'
 import {
   MISSING_FOR_FINDING, captureLine, changeSentence, directionSentence, endCoincidence, experimentLine, findingSentence, fitSentence,
-  heroTrait, movedLine, quarterFitSentence, rangeEnds, rangeSentence, underMinimumLine,
+  heroTrait, movedLine, quarterFitSentence, rangeEnds, rangeSentence, sustainedLine, underMinimumLine,
 } from './reviewLoop'
 
 const D = (ps: Position[], tags: Tag[][] = [], notes: (string | null)[] = []): CheckDay[] => ps.map((position, i) => ({ date: `2026-10-${26 + i}`, position, tags: tags[i] ?? [], note: notes[i] ?? null }))
@@ -61,8 +61,12 @@ test('month: the finding, does it fit, missing line, how it moved, experiment nu
   assert.equal(findingSentence('Activity Level', { ...f, b: 'others' }), 'On People days you answered Energized on 9 of 10 days. On other days, on 1 of 9.')
   assert.equal(fitSentence('Activity Level', P('high', 'high', 'mid', 'high'), 'high'), 'You answered Energized, the word from your report, on 3 of 4 days.')
   assert.ok(MISSING_FOR_FINDING.startsWith('A comparison needs'))
-  assert.equal(movedLine('Activity Level', [P('mid', 'mid', 'high'), P('high', 'high', 'mid'), P('mid', 'mid', 'mid'), P('mid', 'high', 'mid')]), 'Week by week: Active, Energized, Active, Active. Active held in 3 of the last 4 weeks.')
+  assert.equal(movedLine('Activity Level', [P('mid', 'mid', 'high'), P('high', 'high', 'mid'), P('mid', 'mid', 'mid'), P('mid', 'high', 'mid')]), 'Week by week: Active, Energized, Active, Active.')
   assert.equal(movedLine('Activity Level', [P('mid'), P('high', 'low', 'mid')]), 'Week by week: too few, mixed.')
+  const three = [P('high', 'high', 'high'), P('mid', 'mid', 'high'), P('mid', 'mid', 'mid'), P('mid', 'mid', 'low')]
+  assert.equal(sustainedLine('Activity Level', three, 'high'), 'Active came up most in each of the last 3 weeks. Your report found Energized.')
+  assert.equal(sustainedLine('Activity Level', three, 'mid'), null) // the same as the report
+  assert.equal(sustainedLine('Activity Level', three.slice(0, 3), 'high'), null) // only 2 weeks in a row
   assert.equal(experimentLine('Activity Level', 'high', ['high', 'high', 'high'], ['mid', 'low', 'high', 'mid']), 'On the 3 days you did it, 3 were Energized. On the 4 days you did not, 1 was.')
 })
 

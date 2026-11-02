@@ -9,7 +9,7 @@
  */
 
 import { checkInOptionWord } from './checkInOptions'
-import { TRAIT_WEEK_MIN, counts, mostCommon, type Position } from './reviewRules'
+import { SUSTAINED_MIN_WEEKS, TRAIT_WEEK_MIN, counts, mostCommon, type Position } from './reviewRules'
 import type { CheckDay, Finding, Tag } from './findings'
 
 export const ORDER: Position[] = ['low', 'mid', 'high']
@@ -129,14 +129,24 @@ export function fitSentence(facet: string, month: { position: Position }[], repo
 
 export const MISSING_FOR_FINDING = 'A comparison needs at least 3 days with a tag and 3 without, and a clear difference. That usually takes a few weeks of tagged days.'
 
-/** "Week by week: Active, Energized, Active, Active. Active held in 3 of the last 4 weeks." */
+/** "Week by week: Active, Energized, Active, Active." One word per week; "too few" or "mixed" when there isn't one. */
 export function movedLine(facet: string, weeks: { position: Position }[][]): string {
+  const parts = weeks.map((wk) => (wk.length < TRAIT_WEEK_MIN ? 'too few' : mostCommon(wk) ? w(facet, mostCommon(wk)!) : 'mixed'))
+  return `Week by week: ${parts.join(', ')}.`
+}
+
+/**
+ * Only when the same answer came up most in each of the last
+ * SUSTAINED_MIN_WEEKS weeks or more and it differs from the report.
+ * "Active came up most in each of the last 4 weeks. Your report found Energized."
+ */
+export function sustainedLine(facet: string, weeks: { position: Position }[][], report: Position | null): string | null {
   const tops = weeks.map((wk) => (wk.length >= TRAIT_WEEK_MIN ? mostCommon(wk) : null))
-  const parts = tops.map((t, i) => (weeks[i].length < TRAIT_WEEK_MIN ? 'too few' : t ? w(facet, t) : 'mixed'))
   const last = tops[tops.length - 1]
-  const held = last ? tops.filter((t) => t === last).length : 0
-  const tail = last && held >= 2 ? ` ${w(facet, last)} held in ${held} of the last ${weeks.length} weeks.` : ''
-  return `Week by week: ${parts.join(', ')}.${tail}`
+  if (!last || !report || last === report) return null
+  let run = 0
+  for (let i = tops.length - 1; i >= 0 && tops[i] === last; i--) run++
+  return run >= SUSTAINED_MIN_WEEKS ? `${w(facet, last)} came up most in each of the last ${run} weeks. Your report found ${w(facet, report)}.` : null
 }
 
 /** "On the 3 days you did it, 3 were Energized. On the 4 days you did not, 1 was." */

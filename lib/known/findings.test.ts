@@ -65,6 +65,16 @@ test('one headline by strength of evidence, ties by gap then days, at most two m
   for (let i = 1; i < all.length; i++) assert.ok(all[i - 1].p <= all[i].p)
 })
 
+test('the same days under other names are one finding', () => {
+  // Every day is tagged Work or Rest: Rest against Work, Rest against other days and other days against Work are the same contrast.
+  const data = [...many(0, 10, 'high', ['work']), ...many(10, 8, 'low', ['rest'])]
+  assert.ok(detectFindings(data).length > 2)
+  const { headline: h, more } = headline(detectFindings(data))
+  assert.ok(h)
+  assert.equal(h.kind, 'tag-vs-tag')
+  assert.equal(more.length, 0)
+})
+
 test('the Rest tag and "every other day" are never confused', () => {
   const data = [...many(0, 9, 'high', ['work']), ...many(9, 9, 'low', ['rest'])]
   const found = detectFindings(data)
