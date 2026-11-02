@@ -58,7 +58,7 @@ test('system lines: under 3 days, the capture line only when tags would help', (
 test('month: the finding, does it fit, missing line, how it moved, experiment numbers', () => {
   const f = { kind: 'tag-vs-tag', a: 'people', b: 'alone', answer: 'high', aCount: 9, aTotal: 10, bCount: 1, bTotal: 9 } as Finding
   assert.equal(findingSentence('Activity Level', f), 'On People days you answered Energized on 9 of 10 days. On Time alone days, on 1 of 9.')
-  assert.equal(findingSentence('Activity Level', { ...f, b: 'rest' }), 'On People days you answered Energized on 9 of 10 days. On other days, on 1 of 9.')
+  assert.equal(findingSentence('Activity Level', { ...f, b: 'others' }), 'On People days you answered Energized on 9 of 10 days. On other days, on 1 of 9.')
   assert.equal(fitSentence('Activity Level', P('high', 'high', 'mid', 'high'), 'high'), 'You answered Energized, the word from your report, on 3 of 4 days.')
   assert.ok(MISSING_FOR_FINDING.startsWith('A comparison needs'))
   assert.equal(movedLine('Activity Level', [P('mid', 'mid', 'high'), P('high', 'high', 'mid'), P('mid', 'mid', 'mid'), P('mid', 'high', 'mid')]), 'Week by week: Active, Energized, Active, Active. Active held in 3 of the last 4 weeks.')

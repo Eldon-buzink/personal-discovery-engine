@@ -64,3 +64,13 @@ test('one headline by strength of evidence, ties by gap then days, at most two m
   const all = detectFindings(data)
   for (let i = 1; i < all.length; i++) assert.ok(all[i - 1].p <= all[i].p)
 })
+
+test('the Rest tag and "every other day" are never confused', () => {
+  const data = [...many(0, 9, 'high', ['work']), ...many(9, 9, 'low', ['rest'])]
+  const found = detectFindings(data)
+  assert.ok(found.some((f) => f.kind === 'tag-vs-tag' && [f.a, f.b].includes('rest')))
+  for (const f of found) {
+    if (f.a === 'others' || f.b === 'others') assert.equal(f.kind, 'tag-vs-rest')
+    else assert.equal(f.kind, 'tag-vs-tag')
+  }
+})

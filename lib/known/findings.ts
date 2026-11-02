@@ -69,9 +69,9 @@ export const MORE_CAP = 2
 
 export interface Finding {
   kind: 'tag-vs-rest' | 'tag-vs-tag'
-  /** The group where the answer is the majority. */
-  a: Tag | 'rest'
-  b: Tag | 'rest'
+  /** The group where the answer is the majority; 'others' means every day without the tag. */
+  a: Tag | 'others'
+  b: Tag | 'others'
   answer: Position
   aCount: number
   aTotal: number
@@ -128,7 +128,7 @@ function sameWayInBothHalves(hi: CheckDay[], lo: CheckDay[], answer: Position): 
   })
 }
 
-function compare(kind: Finding['kind'], aTag: Tag | 'rest', bTag: Tag | 'rest', A: CheckDay[], B: CheckDay[], rule: FindingRule): Finding[] {
+function compare(kind: Finding['kind'], aTag: Tag | 'others', bTag: Tag | 'others', A: CheckDay[], B: CheckDay[], rule: FindingRule): Finding[] {
   if (A.length < rule.minDays || B.length < rule.minDays) return []
   if (new Set(A.map((d) => weekId(d.date))).size < rule.minWeeks || new Set(B.map((d) => weekId(d.date))).size < rule.minWeeks) return []
   const out: Finding[] = []
@@ -152,7 +152,7 @@ function compare(kind: Finding['kind'], aTag: Tag | 'rest', bTag: Tag | 'rest', 
 export function detectFindings(days: CheckDay[], rule: FindingRule = FINDING_RULE): Finding[] {
   const found: Finding[] = []
   for (const t of FINDING_TAGS) {
-    found.push(...compare('tag-vs-rest', t, 'rest', days.filter((d) => d.tags.includes(t)), days.filter((d) => !d.tags.includes(t)), rule))
+    found.push(...compare('tag-vs-rest', t, 'others', days.filter((d) => d.tags.includes(t)), days.filter((d) => !d.tags.includes(t)), rule))
   }
   const pairs = rule.pairs ?? FINDING_TAGS.flatMap((t1, i) => FINDING_TAGS.slice(i + 1).map((t2) => [t1, t2] as [Tag, Tag]))
   for (const [t1, t2] of pairs) {
@@ -163,9 +163,9 @@ export function detectFindings(days: CheckDay[], rule: FindingRule = FINDING_RUL
   return rankFindings(found)
 }
 
-/** Strongest evidence first (lowest p), then the larger gap, then more days. */
+/** Strongest evidence first (lowest p), then the larger gap, then more days, then two tags over one tag against every other day, then the one that names a tag first. */
 export function rankFindings(fs: Finding[]): Finding[] {
-  return [...fs].sort((x, y) => x.p - y.p || y.gap - x.gap || (y.aTotal + y.bTotal) - (x.aTotal + x.bTotal) || x.key.localeCompare(y.key))
+  return [...fs].sort((x, y) => x.p - y.p || y.gap - x.gap || (y.aTotal + y.bTotal) - (x.aTotal + x.bTotal) || Number(x.kind === 'tag-vs-rest') - Number(y.kind === 'tag-vs-rest') || Number(x.a === 'others') - Number(y.a === 'others') || x.key.localeCompare(y.key))
 }
 
 /**

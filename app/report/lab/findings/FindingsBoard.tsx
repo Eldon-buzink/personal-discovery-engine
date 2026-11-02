@@ -21,10 +21,10 @@ import { ANXIETY, PERSON, dateOf, inDays, weekdayOf, type SeedTrait } from './sc
 
 const ink = '#262420', soft = '#56534D', muted = '#8C8A83', line = '#E5E1D5'
 const LAB = '[LAB COPY] '
-const TAG_NAME: Record<Tag | 'rest', string> = { people: 'People', alone: 'Time alone', work: 'Work', rest: 'Rest', other: 'Something else' }
+const TAG_NAME: Record<Tag, string> = { people: 'People', alone: 'Time alone', work: 'Work', rest: 'Rest', other: 'Something else' }
 const colourOf = (facet: string): HSL => CLUSTER_COLOURS[domainOf(facet) ?? 'Neuroticism']
 const W = (facet: string, p: Position) => checkInOptionWord(facet, p)
-const groupName = (g: Tag | 'rest', other: Tag | 'rest') => (g === 'rest' ? (other === 'rest' ? 'Other days' : 'Other days') : `${TAG_NAME[g]} days`)
+const groupName = (g: Tag | 'others') => (g === 'others' ? 'Other days' : `${TAG_NAME[g]} days`)
 
 const SOCIAL = PERSON[0], TAKE = PERSON[2], AESTHETIC = PERSON[3]
 const MONTH = (t: SeedTrait) => inDays(t.days, 7, 35)
@@ -32,7 +32,7 @@ const WEEK = (t: SeedTrait) => inDays(t.days, 28, 35)
 
 /** The two groups behind a finding. */
 function groupsOf(f: Finding, days: CheckDay[]): [CheckDay[], CheckDay[]] {
-  const has = (d: CheckDay, g: Tag | 'rest', other: Tag | 'rest') => (g === 'rest' ? !d.tags.includes(other as Tag) : d.tags.includes(g) && (other === 'rest' || !d.tags.includes(other)))
+  const has = (d: CheckDay, g: Tag | 'others', other: Tag | 'others') => (g === 'others' ? !d.tags.includes(other as Tag) : d.tags.includes(g) && (other === 'others' || !d.tags.includes(other)))
   return [days.filter((d) => has(d, f.a, f.b)), days.filter((d) => has(d, f.b, f.a))]
 }
 
@@ -42,7 +42,7 @@ function findingSentence(t: SeedTrait, f: Finding, days: CheckDay[]): string {
   const bTop = mostCommon(B)
   const bTopCount = bTop ? B.filter((d) => d.position === bTop).length : 0
   const first = `On days tagged ${TAG_NAME[f.a as Tag]}, ${f.aCount} of ${f.aTotal} ${t.name} check-ins were ${W(t.facet, f.answer)}.`
-  const where = f.b === 'rest' ? 'On other days' : `On days tagged ${TAG_NAME[f.b]}`
+  const where = f.b === 'others' ? 'On other days' : `On days tagged ${TAG_NAME[f.b]}`
   const second = bTop && bTop !== f.answer && bTopCount > B.length / 2
     ? `${where}, ${bTopCount} of ${B.length} were ${W(t.facet, bTop)}.`
     : `${where}, ${f.bCount === 0 ? 'none were' : `${f.bCount} of ${f.bTotal} ${f.bCount === 1 ? 'was' : 'were'}`}.`
@@ -75,7 +75,7 @@ function CompareColumns({ t, f, days, k }: { t: SeedTrait; f: Finding; days: Che
   return (
     <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 16, marginTop: 16 }}>
       {groups.map((g, gi) => {
-        const name = gi === 0 ? groupName(f.a, f.b) : groupName(f.b, f.a)
+        const name = gi === 0 ? groupName(f.a) : groupName(f.b)
         const top = mostCommon(g)
         const n = top ? g.filter((d) => d.position === top).length : 0
         return (
@@ -102,7 +102,7 @@ function CompareRows({ t, f, days, k }: { t: SeedTrait; f: Finding; days: CheckD
         const c = counts(g)
         return (
           <div key={gi}>
-            <p style={{ ...type.ui, color: ink, margin: '0 0 6px' }}>{gi === 0 ? groupName(f.a, f.b) : groupName(f.b, f.a)} <span style={{ ...type.meta }}>({g.length} days)</span></p>
+            <p style={{ ...type.ui, color: ink, margin: '0 0 6px' }}>{gi === 0 ? groupName(f.a) : groupName(f.b)} <span style={{ ...type.meta }}>({g.length} days)</span></p>
             {[...POSITIONS].reverse().map((p) => (
               <div key={p} style={{ display: 'grid', gridTemplateColumns: '92px 1fr', alignItems: 'center', minHeight: 24 }}>
                 <span style={{ ...type.meta, textAlign: 'right', paddingRight: 10 }}>{W(t.facet, p)}</span>

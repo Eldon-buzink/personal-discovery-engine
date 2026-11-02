@@ -16,7 +16,7 @@ export const ORDER: Position[] = ['low', 'mid', 'high']
 const w = (facet: string, p: Position) => checkInOptionWord(facet, p)
 const days = (n: number) => `${n} ${n === 1 ? 'day' : 'days'}`
 
-export const TAG_WORD: Record<Tag | 'rest', string> = { people: 'People', alone: 'Time alone', work: 'Work', rest: 'Rest', other: 'Something else' }
+export const TAG_WORD: Record<Tag, string> = { people: 'People', alone: 'Time alone', work: 'Work', rest: 'Rest', other: 'Something else' }
 
 // ── Week ──────────────────────────────────────────────────────────────────────
 
@@ -115,8 +115,8 @@ export function captureLine(monthSoFar: CheckDay[]): string | null {
 
 /** "On People days you answered Energized on 9 of 10 days. On Time alone days, on 1 of 9." */
 export function findingSentence(facet: string, f: Finding): string {
-  const a = f.a === 'rest' ? 'On other days' : `On ${TAG_WORD[f.a]} days`
-  const b = f.b === 'rest' ? 'On other days' : `On ${TAG_WORD[f.b]} days`
+  const a = f.a === 'others' ? 'On other days' : `On ${TAG_WORD[f.a]} days`
+  const b = f.b === 'others' ? 'On other days' : `On ${TAG_WORD[f.b]} days`
   return `${a} you answered ${w(facet, f.answer)} on ${f.aCount} of ${f.aTotal} days. ${b}, on ${f.bCount} of ${f.bTotal}.`
 }
 
