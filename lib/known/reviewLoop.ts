@@ -79,20 +79,23 @@ export function rangeEnds(ds: CheckDay[]): { low: Position; high: Position } | n
 }
 
 /**
- * A plain fact about the less common end: only when every day on it carries
- * the same tag and there are at least 2. "Both of your Energized days were tagged People."
+ * A plain fact about a less common answer (any answer other than the week's
+ * single most common one): only when it has at least 2 days and every one of
+ * them carries the same tag. With several, the one with the most days, then
+ * low to high. "Both of your Energized days were tagged People."
  */
 export function endCoincidence(facet: string, ds: CheckDay[]): string | null {
-  const ends = rangeEnds(ds)
-  if (!ends) return null
-  const c = counts(ds)
-  const less = c[ends.low] <= c[ends.high] ? ends.low : ends.high
-  const onIt = ds.filter((d) => d.position === less)
-  if (onIt.length < 2) return null
-  const shared = (['people', 'alone', 'work', 'rest'] as Tag[]).find((t) => onIt.every((d) => d.tags.includes(t)))
-  if (!shared) return null
-  const lead = onIt.length === 2 ? 'Both of your' : `All ${onIt.length} of your`
-  return `${lead} ${w(facet, less)} days were tagged ${TAG_WORD[shared]}.`
+  const top = mostCommon(ds)
+  if (!top) return null
+  const candidates = ORDER.filter((p) => p !== top).map((p) => {
+    const onIt = ds.filter((d) => d.position === p)
+    const shared = onIt.length >= 2 ? (['people', 'alone', 'work', 'rest'] as Tag[]).find((t) => onIt.every((d) => d.tags.includes(t))) : undefined
+    return { p, n: onIt.length, shared }
+  }).filter((x) => x.shared).sort((a, b) => b.n - a.n)
+  const best = candidates[0]
+  if (!best) return null
+  const lead = best.n === 2 ? 'Both of your' : `All ${best.n} of your`
+  return `${lead} ${w(facet, best.p)} days were tagged ${TAG_WORD[best.shared!]}.`
 }
 
 /** The system reminder for traits under the weekly minimum. */

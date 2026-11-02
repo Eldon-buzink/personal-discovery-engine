@@ -36,11 +36,14 @@ test('hero trait: distance first, then range, then days, then practice order; un
   assert.equal(heroTrait([c]), null)
 })
 
-test('the ends of the range and the coincidence line (only when every day on the less common end shares a tag, at least 2)', () => {
+test('the ends of the range and the coincidence line (a less common answer, at least 2 days, all sharing a tag)', () => {
   const week = D(['mid', 'high', 'mid', 'high', 'mid', 'mid'], [[], ['people'], [], ['people', 'work'], [], ['alone']])
   assert.deepEqual(rangeEnds(week), { low: 'mid', high: 'high' })
   assert.equal(endCoincidence('Activity Level', week), 'Both of your Energized days were tagged People.')
   assert.equal(endCoincidence('Activity Level', D(['mid', 'high', 'mid'], [[], ['people']])), null) // only 1 day
+  // Your example: Active 4, Energized 2 (both People), Measured 1.
+  assert.equal(endCoincidence('Activity Level', D(['mid', 'high', 'mid', 'mid', 'mid', 'high', 'low'], [['work'], ['people'], [], ['alone'], [], ['people', 'rest'], ['alone']])), 'Both of your Energized days were tagged People.')
+  assert.equal(endCoincidence('Activity Level', D(['mid', 'high', 'low'], [['people'], ['people'], ['people']])), null) // no single most common answer
   assert.equal(endCoincidence('Activity Level', D(['mid', 'high', 'mid', 'high'], [[], ['people'], [], ['work']])), null) // tags differ
   assert.equal(rangeEnds(D(['mid', 'mid', 'mid'])), null)
 })
