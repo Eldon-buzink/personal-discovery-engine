@@ -7,7 +7,7 @@
 // stored. ?t=<ms> pauses every animation at that moment, for the frames.
 // All copy is [LAB COPY]. Lab only.
 
-import { useEffect, useState, type ReactNode } from 'react'
+import { useState, type ReactNode } from 'react'
 import { type, color } from '@/lib/design/type'
 import { CLUSTER_COLOURS, type HSL } from '@/lib/known/blobColour'
 import { domainOf } from '@/lib/known/traitOrder'
@@ -21,6 +21,7 @@ import {
 } from '@/lib/known/reviewLoop'
 import { DayBlobDefs, EASE } from '@/components/known/practice/DayBlob'
 import { WordBlob } from '@/components/known/practice/WordBlob'
+import { useLabFrame } from './labFrame'
 import { ACTIVITY, ANXIOUS, DAYS, LAST_WEEK, MONTH, NOTICED, NOTICED_QUARTER, PERSON, SELF_DISC, between, untagged, weekdayOfDate, type DemoTrait, type ViewId } from './scenario'
 
 const ink = color.ink, soft = color.body, line = '#E5E1D5'
@@ -434,25 +435,6 @@ function Quarter() {
 }
 
 // ── The view ──────────────────────────────────────────────────────────────────
-
-/** Pause every animation at t ms (the frames), and report the page height to the board. */
-function useLabFrame(t: number | null, id: string | null) {
-  useEffect(() => {
-    if (t === null) return
-    const raf = requestAnimationFrame(() => {
-      for (const a of document.getAnimations()) { a.pause(); a.currentTime = t }
-    })
-    return () => cancelAnimationFrame(raf)
-  }, [t])
-  useEffect(() => {
-    if (!id || window.parent === window) return
-    const post = () => window.parent.postMessage({ loopFrame: id, height: Math.ceil((document.querySelector('main > div')?.getBoundingClientRect().bottom ?? 0) + window.scrollY + 64) }, window.location.origin)
-    post()
-    const ro = new ResizeObserver(post)
-    ro.observe(document.body)
-    return () => ro.disconnect()
-  }, [id])
-}
 
 export default function LoopView({ s, t, id }: { s: ViewId; t: number | null; id: string | null }) {
   useLabFrame(t, id)

@@ -41,8 +41,9 @@ export function DayBlobDefs() {
         .day-blob-fill { animation: dayBlobFill 400ms ${EASE} both; }
         .day-blob-fade { animation: dayBlobFade 400ms ${EASE} both; }
         .day-blob-settle { animation: dayBlobSettle 450ms ${EASE} both; transform-origin: center; transform-box: fill-box; }
+        .day-blob-fill.day-blob-settle { animation: dayBlobFill 400ms ${EASE} both, dayBlobSettle 450ms ${EASE} both; }
         .day-ui-fade { transition: opacity 300ms ${EASE}; }
-        @media (prefers-reduced-motion: reduce) { .day-blob-fill, .day-blob-fade, .day-blob-settle { animation: none; } .day-ui-fade { transition: none; } }
+        @media (prefers-reduced-motion: reduce) { .day-blob-fill, .day-blob-fade, .day-blob-settle, .day-blob-fill.day-blob-settle { animation: none; } .day-ui-fade { transition: none; } }
       `}</style>
     </>
   )
