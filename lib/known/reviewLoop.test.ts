@@ -51,8 +51,10 @@ test('the ends of the range and the coincidence line (a less common answer, at l
 test('system lines: under 3 days, the capture line only when tags would help', () => {
   assert.equal(underMinimumLine(1), 'A trait shows here once it has check-ins on 3 days of the week.')
   assert.equal(underMinimumLine(0), null)
-  assert.equal(captureLine(D(['mid', 'mid'], [['people'], ['alone']])), 'Tag a few more days and your month review can compare them.')
-  assert.equal(captureLine(D(['mid', 'mid', 'mid', 'mid', 'mid', 'mid'], [['people'], ['people'], ['people'], ['alone'], ['alone'], ['alone']])), null)
+  assert.equal(captureLine(D(['mid', 'mid', 'mid'], [['people'], [], ['other']])), 'Tag a few more days and your month review can compare them.')
+  assert.equal(captureLine(D(['mid', 'mid'], [['people'], ['alone']])), null) // early in a month, but tagging every day
+  assert.equal(captureLine(D(['mid', 'mid', 'mid', 'mid'], [['work'], ['work'], [], []])), null) // half
+  assert.equal(captureLine([]), null)
 })
 
 test('month: the finding, does it fit, missing line, how it moved, experiment numbers', () => {

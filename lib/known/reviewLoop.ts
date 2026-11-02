@@ -104,11 +104,15 @@ export function underMinimumLine(n: number): string | null {
   return `A trait shows here once it has check-ins on ${TRAIT_WEEK_MIN} days of the week.`
 }
 
-/** The quiet capture line, only when tagging would make a month comparison possible. */
+/**
+ * The quiet capture line: only when fewer than half of the days so far carry
+ * a tag the month review can compare ("Something else" doesn't count). Someone
+ * who tags most days never sees it, even early in a month.
+ */
 export function captureLine(monthSoFar: CheckDay[]): string | null {
-  const tagged = (t: Tag) => monthSoFar.filter((d) => d.tags.includes(t)).length
-  const pairsShort = [['people', 'alone'], ['work', 'rest']].every(([a, b]) => tagged(a as Tag) < 3 || tagged(b as Tag) < 3)
-  return pairsShort ? 'Tag a few more days and your month review can compare them.' : null
+  if (monthSoFar.length === 0) return null
+  const tagged = monthSoFar.filter((d) => d.tags.some((t) => t !== 'other')).length
+  return tagged < monthSoFar.length / 2 ? 'Tag a few more days and your month review can compare them.' : null
 }
 
 // ── Month ─────────────────────────────────────────────────────────────────────
