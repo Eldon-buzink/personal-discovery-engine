@@ -2,7 +2,7 @@ import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import type { CheckDay, Finding, Tag } from './findings'
 import type { Position } from './reviewRules'
-import { answerLine, backedUpLine, endDaysLine, endsToTell, everyWeekLine, monthMeaningLine, weekMeaningLine, whereLine } from './reviewInsight'
+import { answerLine, backedUpLine, endDaysLine, endsToTell, everyWeekLine, monthMeaningLine, summaryLines, weekMeaningLine, whereLine } from './reviewInsight'
 
 const P = (...ps: Position[]) => ps.map((position) => ({ position }))
 // Monday 2026-10-26 on.
@@ -53,4 +53,24 @@ test('backed up by your own words', () => {
   const noticed = [{ week: 'Oct 12 – Oct 18', text: 'Working from home all day wears me out.' }, { week: 'Oct 19 – Oct 25', text: 'I have more energy on days I see people.' }]
   assert.equal(backedUpLine(f, noticed), 'In the week of Oct 19 you wrote “I have more energy on days I see people”. Your check-ins back that up.')
   assert.equal(backedUpLine({ a: 'rest', b: 'work' } as Finding, noticed), null)
+})
+
+test('the summary across traits', () => {
+  const steady = D(['mid', 'mid', 'high', 'mid', 'low', 'mid', 'mid'])
+  const ts = [
+    { facet: 'Activity Level', name: 'Energized', report: 'high' as Position, days: WEEK },
+    { facet: 'Self-Discipline', name: 'Steady', report: 'mid' as Position, days: steady },
+    { facet: 'Orderliness', name: 'Organized', report: 'mid' as Position, days: D(['mid', 'mid']) },
+  ]
+  const s = summaryLines(ts, 'week', 7)
+  assert.equal(s.lead, 'Energized moved away from your report this week. Steady stayed where it puts you.')
+  assert.deepEqual(s.lines, [
+    'You checked in on 7 of 7 days.',
+    'Energized: mostly \u201cSteadily on the move\u201d, where your report says \u201cGo, go, go\u201d.',
+    'Energized: time with people seemed to bring out \u201cGo, go, go\u201d.',
+    'Organized has 2 check-ins this week. A review needs 3.',
+  ])
+  assert.equal(s.most, 'Activity Level')
+  assert.equal(summaryLines([ts[1]], 'week', 7).lead, 'A week that fits your report: Steady sat where your report puts you.')
+  assert.equal(summaryLines([ts[2]], 'week', 7).lead, 'Not enough check-ins yet this week for a review.')
 })

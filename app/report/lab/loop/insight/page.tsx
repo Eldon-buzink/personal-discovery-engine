@@ -32,18 +32,18 @@ export default function InsightBoard() {
         </BoardNote>
 
         <BoardH2>The way in</BoardH2>
-        <Step title="Your practice, then the overview" note="Your practice says what is ready before you open anything, and why a trait isn't. The review opens on every trait you track, one line each; tap one for its review.">
+        <Step title="Your practice, then the cluster" note="Your practice says what is ready before you open anything, and why a trait isn't. The review opens like the report: every trait you track as a blob, and under it your week in short, across all of them. Tap a blob and it moves to the centre with its own results underneath; Back to your week returns to the summary. A trait without enough check-ins stays in the cluster, faint, and says why.">
           <Row heights={heights} items={[{ s: 'practice', label: 'Your practice' }, { s: 'week', label: 'Your week' }, { s: 'month', label: 'Your month' }]} />
         </Step>
 
         <BoardH2>Week</BoardH2>
-        <Step title="One trait's week" note="The answers exactly as in the check-in, with the days for each; the most common one marked like a chosen answer, the report's labelled. Then the days at both ends with your notes, and a hedged reading of what went with it.">
+        <Step title="One trait's week (selected in the cluster)" note="The answers exactly as in the check-in, with the days for each; the most common one marked like a chosen answer, the report's labelled. Then the days at both ends with your notes, and a hedged reading of what went with it.">
           <Row heights={heights} items={[{ s: 'week-energized', label: 'Energized: a shift' }, { s: 'week-steady', label: 'Steady: like the report' }]} />
           <div style={{ marginTop: 24 }}><Desktop src={src('week-energized')} id="we-1280" heights={heights} /></div>
         </Step>
 
         <BoardH2>Month</BoardH2>
-        <Step title="One trait's month" note="Where you were, every week. What brings it out, with the numbers, and your own words when they say the same. Try something for a week: pick one, Add to my check-in puts a daily yes or no on this trait; Remove takes it off. Keep or pause, with how to bring it back.">
+        <Step title="One trait's month (selected in the cluster)" note="Where you were, every week. What brings it out, with the numbers, and your own words when they say the same. Try something for a week: pick one, Add to my check-in puts a daily yes or no on this trait; Remove takes it off. Keep or pause, with how to bring it back.">
           <Row heights={heights} items={[{ s: 'month-energized', label: 'Energized: a pattern' }, { s: 'month-steady', label: 'Steady: no pattern' }, { s: 'month-alert', label: 'Alert: excluded from Try' }]} />
           <div style={{ marginTop: 24 }}><Desktop src={src('month-energized')} id="me-1280" heights={heights} /></div>
         </Step>

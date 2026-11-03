@@ -107,22 +107,26 @@ const DAYS: Record<Tag | 'others', string> = { people: 'days with people', alone
 /**
  * 3, a week: the biggest difference in how often one answer came up between
  * two kinds of days (at least 2 days each, and half the days apart or more).
- * "This week, time with people seemed to bring out “Go, go, go”."
  */
-export function weekMeaningLine(facet: string, ds: CheckDay[]): string | null {
+export function weekMeaning(ds: CheckDay[]): { a: Tag; p: Position } | null {
   const has = (t: Tag) => (d: CheckDay) => d.tags.includes(t)
-  const groups: { a: Tag; A: CheckDay[]; B: CheckDay[] }[] = []
-  for (const [a, b] of [['people', 'alone'], ['alone', 'people'], ['work', 'rest'], ['rest', 'work']] as [Tag, Tag][]) groups.push({ a, A: ds.filter((d) => has(a)(d) && !has(b)(d)), B: ds.filter((d) => has(b)(d) && !has(a)(d)) })
   let best: { a: Tag; p: Position; gap: number } | null = null
-  for (const g of groups) {
-    if (g.A.length < 2 || g.B.length < 2) continue
+  for (const [a, b] of [['people', 'alone'], ['alone', 'people'], ['work', 'rest'], ['rest', 'work']] as [Tag, Tag][]) {
+    const A = ds.filter((d) => has(a)(d) && !has(b)(d)), B = ds.filter((d) => has(b)(d) && !has(a)(d))
+    if (A.length < 2 || B.length < 2) continue
     for (const p of ORDER) {
-      const inA = g.A.filter((d) => d.position === p).length
-      const gap = inA / g.A.length - g.B.filter((d) => d.position === p).length / g.B.length
-      if (inA >= 2 && gap >= 0.5 && (!best || gap > best.gap)) best = { a: g.a, p, gap }
+      const inA = A.filter((d) => d.position === p).length
+      const gap = inA / A.length - B.filter((d) => d.position === p).length / B.length
+      if (inA >= 2 && gap >= 0.5 && (!best || gap > best.gap)) best = { a, p, gap }
     }
   }
-  return best ? `This week, ${NOUN[best.a].toLowerCase()} seemed to bring out ${q(answerLine(facet, best.p))}.` : null
+  return best && { a: best.a, p: best.p }
+}
+
+/** "This week, time with people seemed to bring out “Go, go, go”." */
+export function weekMeaningLine(facet: string, ds: CheckDay[]): string | null {
+  const m = weekMeaning(ds)
+  return m ? `This week, ${NOUN[m.a].toLowerCase()} seemed to bring out ${q(answerLine(facet, m.p))}.` : null
 }
 
 /**
@@ -149,4 +153,46 @@ export function backedUpLine(f: Finding, noticed: { week: string; text: string }
   const hit = noticed.find((n) => n.text !== 'Nothing new' && SAYS[tag].test(n.text))
   if (!hit) return null
   return `In the week of ${hit.week.split(' – ')[0]} you wrote ${q(unstop(hit.text))}. Your check-ins back that up.`
+}
+
+// ── The summary across traits (the review's first view) ──────────────────────
+
+export interface TraitPeriod { facet: string; name: string; report: Position | null; days: CheckDay[]; finding?: Finding | null }
+
+const listWords = (xs: string[]) => (xs.length <= 1 ? xs.join('') : `${xs.slice(0, -1).join(', ')} and ${xs[xs.length - 1]}`)
+export const REVIEW_MIN_DAYS = 3
+
+/**
+ * The period across every trait: how many days had a check-in, which traits
+ * moved away from the report and which stayed, the clearest thing that went
+ * with each, and which traits don't have enough yet.
+ */
+export function summaryLines(ts: TraitPeriod[], period: InsightPeriod, daysInPeriod: number): { lead: string; lines: string[]; most: string | null } {
+  const ready = ts.filter((t) => t.days.length >= REVIEW_MIN_DAYS)
+  const shifted = ready.filter((t) => { const top = mostCommon(t.days); return top && t.report && top !== t.report })
+  const same = ready.filter((t) => t.report && mostCommon(t.days) === t.report)
+  const word = period === 'week' ? 'this week' : 'this month'
+  const lead = !ready.length ? `Not enough check-ins yet ${word} for a review.`
+    : !shifted.length ? `A ${period} that fits your report: ${same.length === 1 ? `${same[0].name} sat` : 'every trait sat'} where your report puts you.`
+      : !same.length ? `Every trait moved away from your report ${word}.`
+        : `${listWords(shifted.map((t) => t.name))} moved away from your report ${word}. ${listWords(same.map((t) => t.name))} stayed where it puts you.`
+  const lines: string[] = []
+  const checked = new Set(ts.flatMap((t) => t.days.map((d) => d.date))).size
+  lines.push(`You checked in on ${checked} of ${daysInPeriod} days.`)
+  for (const t of shifted) {
+    const top = mostCommon(t.days)!
+    lines.push(`${t.name}: ${mostlyWord(t.days, top)} ${q(answerLine(t.facet, top))}, where your report says ${q(answerLine(t.facet, t.report!))}.`)
+  }
+  for (const t of ready) {
+    if (period === 'week') {
+      const m = weekMeaning(t.days)
+      if (m) lines.push(`${t.name}: ${NOUN[m.a].toLowerCase()} seemed to bring out ${q(answerLine(t.facet, m.p))}.`)
+    } else if (t.finding) {
+      lines.push(`${t.name}: ${NOUN[t.finding.a].toLowerCase()} ${t.finding.a === 'others' ? 'bring' : 'brings'} out ${q(answerLine(t.facet, t.finding.answer))}.`)
+    }
+  }
+  for (const t of ts.filter((x) => x.days.length < REVIEW_MIN_DAYS)) lines.push(`${t.name} has ${t.days.length} ${t.days.length === 1 ? 'check-in' : 'check-ins'} ${word}. A review needs ${REVIEW_MIN_DAYS}.`)
+  // The trait to open first: one with a pattern, else the one that moved, else the first ready one.
+  const most = (ready.find((t) => (period === 'week' ? weekMeaning(t.days) : t.finding)) ?? shifted[0] ?? ready[0])?.facet ?? null
+  return { lead, lines, most }
 }

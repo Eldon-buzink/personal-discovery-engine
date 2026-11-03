@@ -17,11 +17,11 @@ import { practicePurposeCopy } from '@/lib/known/practicePurpose'
 import { detectFindings, headline, type CheckDay, type Finding } from '@/lib/known/findings'
 import { counts, mostCommon, type Position } from '@/lib/known/reviewRules'
 import { experimentsAllowed, optionsFor } from '@/lib/known/experimentLibrary'
-import { answerLine, backedUpLine, endDaysLine, endsToTell, everyWeekLine, monthMeaningLine, weekMeaningLine, whereLine } from '@/lib/known/reviewInsight'
+import { backedUpLine, endDaysLine, endsToTell, everyWeekLine, monthMeaningLine, summaryLines, weekMeaningLine, whereLine, type TraitPeriod } from '@/lib/known/reviewInsight'
+import { BlobCluster } from '@/components/known/report/BlobCluster'
 import CheckInTop from '@/components/known/practice/CheckInTop'
 import CheckInAnswerRows from '@/components/known/practice/CheckInAnswerRows'
 import { DayBlob, DayBlobDefs } from '@/components/known/practice/DayBlob'
-import { WordBlob } from '@/components/known/practice/WordBlob'
 import { directionalAccent } from '@/lib/known/practiceTokens'
 import { useLabFrame } from '../labFrame'
 import { NoticeQuestion, SeeEveryDay, YourRead } from '../LoopViews'
@@ -39,7 +39,6 @@ const MONTH_TRAITS = [ACTIVITY, SELF_DISC, ANXIOUS]
 const weekOf = (t: DemoTrait) => between(t.days, LAST_WEEK, LAST_WEEK + 7)
 const monthOf = (t: DemoTrait) => between(t.days, MONTH, DAYS)
 const weeksOf = (t: DemoTrait) => [0, 1, 2, 3].map((k) => between(t.days, MONTH + 7 * k, MONTH + 7 * (k + 1)))
-const slug = (t: DemoTrait) => t.name.toLowerCase()
 
 // ── Pieces ────────────────────────────────────────────────────────────────────
 
@@ -55,12 +54,6 @@ function Page({ children, back }: { children: ReactNode; back?: { href: string; 
     </main>
   )
 }
-const Title = ({ range, children }: { range: string; children: ReactNode }) => (
-  <>
-    <p style={{ ...type.meta, margin: '8px 0 0' }}>{range}</p>
-    <h1 style={{ ...type.display2, color: ink, margin: '2px 0 0' }}>{children}</h1>
-  </>
-)
 const Lead = ({ children }: { children: ReactNode }) => <p style={{ ...type.display4, color: ink, margin: '20px 0 0' }}>{children}</p>
 const Body = ({ children, quiet }: { children: ReactNode; quiet?: boolean }) => <p style={{ ...type.body, color: quiet ? soft : ink, margin: '12px 0 0' }}>{children}</p>
 const H2 = ({ children }: { children: ReactNode }) => <h2 style={{ ...type.ui, color: soft, margin: '36px 0 0' }}>{children}</h2>
@@ -71,11 +64,6 @@ const Button = ({ children, onClick, primary, href }: { children: ReactNode; onC
 }
 const TextLink = ({ children, onClick, expanded }: { children: ReactNode; onClick: () => void; expanded?: boolean }) => (
   <button type="button" aria-expanded={expanded} onClick={onClick} style={{ ...type.ui, color: ink, background: 'none', border: 0, padding: 0, minHeight: 44, textDecoration: 'underline', textUnderlineOffset: 3, cursor: 'pointer' }}>{children}</button>
-)
-
-/** The trait as in the report. */
-const TraitHead = ({ t }: { t: DemoTrait }) => (
-  <div style={{ display: 'flex', justifyContent: 'center', marginTop: 4 }}><WordBlob seed={`insight-${t.facet}`} colour={colourOf(t.facet)} word={t.name} size={170} animate /></div>
 )
 
 /**
@@ -146,44 +134,61 @@ function Practice() {
   )
 }
 
-// ── Overview: every trait, one line ───────────────────────────────────────────
+// ── The review: a cluster like the report's ───────────────────────────────────
 
-function summary(t: DemoTrait, ds: CheckDay[]): string {
-  const top = mostCommon(ds)
-  if (!top) return 'It moved around.'
-  if (top === t.report) return 'Right where your report puts you.'
-  return `Mostly “${answerLine(t.facet, top)}”, not “${answerLine(t.facet, t.report)}” like your report.`
-}
-
-function Overview({ period }: { period: 'week' | 'month' }) {
+/**
+ * Like the report: every trait you track as a blob. Nothing selected: equal
+ * blobs and the summary across all of them. Tap a blob: it moves to the
+ * centre and its own results show underneath; Back returns to the summary.
+ * A trait without enough check-ins stays in the cluster, faint, and says why.
+ */
+function ClusterReview({ period, start }: { period: 'week' | 'month'; start: string | null }) {
   const traits = period === 'week' ? TRAITS : MONTH_TRAITS
+  const daysOf = (t: DemoTrait) => (period === 'week' ? weekOf(t) : monthOf(t))
+  const [selected, setSelected] = useState<string | null>(start)
+  const [order, setOrder] = useState(() => traits.map((t) => t.facet))
+  const select = (facet: string) => { setSelected(facet); setOrder((o) => [facet, ...o.filter((f) => f !== facet)]) }
+  const back = () => setSelected(null)
+  const items = order.map((f) => traits.find((t) => t.facet === f)!).map((t) => ({ facet: t.facet, word: t.name, strength: 2, ready: daysOf(t).length >= MIN }))
+  const periods: TraitPeriod[] = traits.map((t) => ({ facet: t.facet, name: t.name, report: t.report, days: daysOf(t), finding: period === 'month' ? headline(detectFindings(daysOf(t))).headline : null }))
+  const sum = summaryLines(periods, period, period === 'week' ? 7 : 28)
+  const chosen = selected ? traits.find((t) => t.facet === selected)! : null
+  const openFirst = sum.most ? traits.find((t) => t.facet === sum.most)! : null
   return (
     <Page back={{ href: view('practice'), label: 'Your practice' }}>
-      <Title range={period === 'week' ? 'Oct 26 – Nov 1' : 'Oct 5 – Nov 1'}>{period === 'week' ? 'Your week' : 'Your month'}</Title>
-      <div style={{ display: 'grid', gap: 10, marginTop: 20 }}>
-        {traits.map((t) => {
-          const ds = period === 'week' ? weekOf(t) : monthOf(t)
-          const ready = ds.length >= MIN
-          const f = period === 'month' ? headline(detectFindings(ds)).headline : null
-          const inner = (
-            <>
-              <WordBlob seed={`o-${t.facet}`} colour={colourOf(t.facet)} word={t.name} size={104} state={ready ? 'filled' : 'faint'} />
-              <span style={{ flex: 1 }}>
-                <span style={{ ...type.body, color: ready ? ink : soft, display: 'block' }}>{ready ? summary(t, ds) : `${ds.length} check-ins this week. A review needs ${MIN}.`}</span>
-                {f && <span style={{ ...type.meta }}>A pattern to look at</span>}
-              </span>
-              {ready && <span aria-hidden="true" style={{ ...type.ui, color: soft }}>›</span>}
-            </>
-          )
-          const box = { display: 'flex', alignItems: 'center', gap: 12, padding: '10px 16px 10px 8px', borderRadius: 16, background: '#FFFFFF', border: `1px solid ${line}`, textDecoration: 'none' } as const
-          return ready
-            ? <a key={t.facet} href={view(`${period}-${slug(t)}` as InsightViewId)} style={box}>{inner}</a>
-            : <div key={t.facet} style={{ ...box, background: 'transparent' }}>{inner}</div>
-        })}
+      <div style={{ textAlign: 'center' }}>
+        <p style={{ ...type.meta, margin: '8px 0 0' }}>{period === 'week' ? 'Oct 26 – Nov 1' : 'Oct 5 – Nov 1'}</p>
+        <h1 style={{ ...type.display2, color: ink, margin: '2px 0 0' }}>{period === 'week' ? 'Your week' : 'Your month'}</h1>
+        <div style={{ height: 52, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+          {chosen && <button type="button" onClick={back} style={PILL}>← Back to {period === 'week' ? 'your week' : 'your month'}</button>}
+        </div>
+        <div style={{ maxWidth: 520, margin: '0 auto' }}>
+          <BlobCluster traits={items} hueOf={(t) => colourOf(t.facet)} onSelect={select} overview={!chosen} opacityOf={(t) => (t.ready ? 1 : 0.35)} satellites="breathe" labelsInside readability="light" />
+        </div>
       </div>
+      {chosen ? (
+        chosen && daysOf(chosen).length < MIN ? (
+          <div style={{ textAlign: 'center', marginTop: 20 }}>
+            <h2 style={{ ...type.traitWord, color: ink, margin: 0 }}>{chosen.name}</h2>
+            <Body quiet>{daysOf(chosen).length} check-ins {period === 'week' ? 'this week' : 'this month'}. A review needs {MIN}. It will be in next {period}&apos;s review.</Body>
+          </div>
+        ) : period === 'week' ? <WeekTrait key={chosen.facet} t={chosen} /> : <MonthTrait key={chosen.facet} t={chosen} />
+      ) : (
+        <div style={{ textAlign: 'center', marginTop: 20 }}>
+          <h2 style={{ ...type.traitWord, color: ink, margin: 0 }}>{period === 'week' ? 'Your week' : 'Your month'} in short</h2>
+          <p style={{ ...type.display4, color: soft, margin: '14px auto 0', maxWidth: 440 }}>{sum.lead}</p>
+          <ul style={{ listStyle: 'none', margin: '18px auto 0', padding: 0, maxWidth: 440, textAlign: 'left' }}>
+            {sum.lines.map((l) => <li key={l} style={{ ...type.body, color: soft, padding: '8px 0', borderTop: `1px solid ${line}` }}>{l}</li>)}
+          </ul>
+          {openFirst && <button type="button" onClick={() => select(openFirst.facet)} style={{ ...PILL, marginTop: 18 }}>Open {openFirst.name}</button>}
+          <p style={{ ...type.meta, margin: '14px 0 0' }}>Tap a trait above to see its {period}.</p>
+        </div>
+      )}
     </Page>
   )
 }
+
+const PILL = { ...type.ui, minHeight: 44, padding: '0 16px', borderRadius: 999, border: `1px solid ${line}`, background: '#FFFFFF', color: ink, cursor: 'pointer' } as const
 
 // ── One trait ─────────────────────────────────────────────────────────────────
 
@@ -191,9 +196,8 @@ function WeekTrait({ t }: { t: DemoTrait }) {
   const ds = weekOf(t)
   const meaning = weekMeaningLine(t.facet, ds)
   return (
-    <Page back={{ href: view('week'), label: 'Your week' }}>
-      <Title range="Oct 26 – Nov 1">{t.name} this week</Title>
-      <TraitHead t={t} />
+    <>
+      <h2 style={{ ...type.traitWord, color: ink, margin: '20px 0 0', textAlign: 'center' }}>{t.name}</h2>
       <H2>Where you were</H2>
       <AnswerRows t={t} ds={ds} />
       <Lead>{whereLine(t.facet, ds, t.report)}</Lead>
@@ -201,7 +205,7 @@ function WeekTrait({ t }: { t: DemoTrait }) {
       {endsToTell(ds).map((p) => <Body key={p}>{endDaysLine(t.facet, ds, p)}</Body>)}
       {meaning && <Lead>{meaning}</Lead>}
       <div style={{ marginTop: 12 }}><NoticeQuestion /></div>
-    </Page>
+    </>
   )
 }
 
@@ -284,9 +288,8 @@ function MonthTrait({ t }: { t: DemoTrait }) {
   const every = everyWeekLine(weeksOf(t), t.report)
   const backed = f ? backedUpLine(f, t.facet === ACTIVITY.facet ? NOTICED : []) : null
   return (
-    <Page back={{ href: view('month'), label: 'Your month' }}>
-      <Title range="Oct 5 – Nov 1">{t.name} this month</Title>
-      <TraitHead t={t} />
+    <>
+      <h2 style={{ ...type.traitWord, color: ink, margin: '20px 0 0', textAlign: 'center' }}>{t.name}</h2>
       <H2>Where you were</H2>
       <AnswerRows t={t} ds={ds} />
       <Lead>{whereLine(t.facet, ds, t.report, 'month')}{every ? ` ${every}` : ''}</Lead>
@@ -301,7 +304,7 @@ function MonthTrait({ t }: { t: DemoTrait }) {
       )}
       <TryCard t={t} f={f} />
       <KeepCard t={t} />
-    </Page>
+    </>
   )
 }
 
@@ -344,13 +347,13 @@ export default function InsightView({ s, t, id }: { s: InsightViewId; t: number 
   useLabFrame(t, id)
   switch (s) {
     case 'practice': return <Practice />
-    case 'week': return <Overview period="week" />
-    case 'week-energized': return <WeekTrait t={ACTIVITY} />
-    case 'week-steady': return <WeekTrait t={SELF_DISC} />
-    case 'month': return <Overview period="month" />
-    case 'month-energized': return <MonthTrait t={ACTIVITY} />
-    case 'month-steady': return <MonthTrait t={SELF_DISC} />
-    case 'month-alert': return <MonthTrait t={ANXIOUS} />
+    case 'week': return <ClusterReview period="week" start={null} />
+    case 'week-energized': return <ClusterReview period="week" start={ACTIVITY.facet} />
+    case 'week-steady': return <ClusterReview period="week" start={SELF_DISC.facet} />
+    case 'month': return <ClusterReview period="month" start={null} />
+    case 'month-energized': return <ClusterReview period="month" start={ACTIVITY.facet} />
+    case 'month-steady': return <ClusterReview period="month" start={SELF_DISC.facet} />
+    case 'month-alert': return <ClusterReview period="month" start={ANXIOUS.facet} />
     case 'checkin-exp': return <CheckInExperiment />
   }
 }
