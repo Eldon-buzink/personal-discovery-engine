@@ -119,3 +119,20 @@ Board: `/report/lab/loop/plain`. The review shows only the trait you know (its b
 - `plainTagLine` (a week: an interpretation from few days): Days with people were busier than days alone.
 - `plainFinding` (a month, only after the finding engine): Days with people tend to be busier than other days. / Work days tend to be more on edge than rest days.
 - `plainSustained`: It has been that way every week this month.
+
+## 7. The review as insight (`lib/known/reviewInsight.ts`, owner feedback round 2, 2026-11-03)
+
+Board: `/report/lab/loop/insight`. Supersedes section 6 for the review's content. Owner's picks: interpret, no advice; an experiment is a daily yes/no on the trait's check-in; an overview, then one review per trait. Your practice says what is ready (and why not) before anything opens.
+
+Every sentence uses the person's own answer lines (the sentence after the answer word in the check-in), in quotes. Samples from the demo person:
+
+- `whereLine`: Your report puts you at "Go, go, go". This week you were mostly at "Steadily on the move": 4 of 7 days. / Right where your report puts you: "I kept a decent pace" on 5 of 7 days.
+- `everyWeekLine`: It came up most in every week.
+- `endDaysLine`: Both your days at "Go, go, go" were with people: Tuesday ("Lunch with the team got me going") and Saturday ("Long walk with Sam in the afternoon"). / Your one day at "Slow and deliberate" was on your own: Sunday ("Stayed home and slept in"). A shared tag is only named when it isn't on most days anyway.
+- `weekMeaningLine` (hedged): This week, time with people seemed to bring out "Go, go, go".
+- `monthMeaningLine` (only after the finding engine): Time with people brings out "Go, go, go" in you: 7 of your 8 days with people, against 1 of your 20 other days.
+- `backedUpLine`: In the week of Oct 19 you wrote "I have more energy on days I see people". Your check-ins back that up.
+
+Screen lines: Your week is ready / Ready / n check-ins this week. A review needs 3. / A pattern to look at / No pattern yet. Tag your days to find one. / Where you were / What went with it / What brings it out / Try something for a week / Pick one. Each {trait} check-in will ask if you did it, so the next review can compare. / Add to my check-in / Added. From tomorrow until {date}, your {trait} check-in asks: Did you do it today? Your next review shows how those days went. / See it in your check-in / Remove / Keep {trait} in your check-in? / Keep going for another month, or pause it to make room for something else. / Keep tracking / Pause / {trait} is paused / From tomorrow it leaves your daily check-in. Your check-ins and notes stay. To bring it back, switch it on in Your practice. / Go to Your practice / Undo / Your experiment, until {date} / Did you do it today? / Yes / Not today / Stop this experiment / Experiment stopped. The days you answered still count in your next review.
+
+Data the experiment needs (draft, not applied): one row per experiment (trait activation, option id and version or the person's own if/then, start and end date, stopped_at) and one answer per day (did it: yes or not today) next to that day's check-in. To be shown with the migration before anything is applied.
