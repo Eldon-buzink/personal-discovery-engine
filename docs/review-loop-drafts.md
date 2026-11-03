@@ -6,7 +6,7 @@ Boards (local only, `/report/lab/*` is a 404 outside development):
 
 - `/report/lab/loop`: week (options A and B, untagged, More), month (finding, no finding, experiment result, excluded trait), quarter, frames, the old board beside the new one.
 - `/report/lab/loop/checkin`: stacked option A beside the current check-in.
-- `/report/lab/loop/own`: add your own trait.
+- `/report/lab/loop/own`: track something else (suggestions from your report).
 
 ## 1. `user_learnings` (the week question): migration draft
 
@@ -40,14 +40,16 @@ create policy "Users can delete their own learnings" on public.user_learnings fo
 
 **Privacy page sentence (draft):** What you write about what you noticed each week is stored with your account. Only you can see it, it is never sent to an AI model, and deleting your account deletes it.
 
-## 2. A trait of your own: data model draft
+## 2. Track something else: no new data, one privacy line
 
-The full draft is on `/report/lab/loop/own` (Data and rules). In short:
+Replaced on 2026-11-03 (owner feedback): no traits of your own. You say what you want to track, the platform suggests up to 3 traits from your report, and you pick. A suggestion is an ordinary trait, so there is no new table and the `custom_traits` draft is gone.
 
-- `custom_traits` holds your words: name (20), question (80), three answer words (16 each), an optional line under each (40), the starter it came from. Row level security on all four actions.
-- It is switched on like any trait: a `facet_activations` row with `source = 'custom'`, a new `custom_trait_id`, and `facet_id = 'custom:' || id`. So `check_ins`, periods, tags, findings and the shared cap of 4 work unchanged.
-- Deleting it cascades to its activation, periods and check-ins. `delete_user_data` and `exportMyData` each get one line.
-- No model ever receives its text. Today nothing from practice goes to a model. The build adds a guard and a test: the pattern copy prompt builder rejects any facet id starting with `custom:`.
+- `lib/known/traitSuggest.ts` (tested) and `app/actions/suggestTraits.ts`: Claude Opus 5.5 at low effort, refusal fallback to Claude Opus 4.8, output schema limited to the listed trait ids, then checked again. Signed in only, 20 an hour. The text is never stored or logged. Values is never suggested.
+- This changes the earlier rule that no model sees this text.
+
+**Under the field:** What you write is used once to find a match and isn't saved.
+
+**Privacy page sentence (draft, in the Anthropic paragraph):** When you use Track something else, we send what you typed to Anthropic once to find matching traits from your report. We don't save it.
 
 ## 3. Every sentence template, with sample outputs
 
@@ -97,14 +99,12 @@ From `lib/known/reviewLoop.ts`, run on the demo person (`app/report/lab/loop/sce
   - In your first 4 weeks, Energized came up most. In your last 4 weeks, Active.
   - Steady came up most at the start and at the end.
 
-Your own trait uses the same templates with its own words and has no `directionSentence`, `fitSentence`, `sustainedLine` or `quarterFitSentence` (no report word).
-
 ## 4. Screen lines that aren't templates
 
 - Week: What did you notice about this trait this week? / A line is plenty / Save / Nothing new / Saved. It will be in your month review. / Saved as nothing new this week. / More (n) / Less
 - Month: See every day / Hide the days / n more / What do you make of this? / That fits / That surprises me / Not sure / Only you decide what it means. / What you noticed / Want to try something small? / For one week. You can stop any time. / Draft, not approved yet / Write your own / Start on Monday / Starts Monday, for one week. Each check-in will ask if you did it. You can stop any time. / Keep going / Change it / Stop / Done with this for now / Paused. Your check-ins and what you noticed stay. You can pick it up again any time.
 - Quarter: Still the right traits? / Keep going / Make changes / Your next quarter starts Monday with the same traits. / You can swap, pause or add a trait in Manage. / Your report and this quarter
-- Your own trait: Add your own / Something that matters to you, in your own words. Start from one of these or from nothing. / Start from nothing / Track something else on these days / This one is yours. It isn't part of your assessment. / You're tracking 4 traits. Pause one to add your own. / the form's explanation, hints, limits and problem messages (see the board).
+- Track something else: Track something else / Say what you'd like to keep an eye on, and we'll find the traits in your report that fit. / Suggest / What you write is used once to find a match and isn't saved. / Nothing in your report fits that closely. Try saying it another way, or look through the rest of your report below. / You're tracking 4. Turn one off above to add another. / More from your report / See all n
 
 ## 5. Wording to decide
 
