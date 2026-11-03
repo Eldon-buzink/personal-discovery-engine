@@ -24,8 +24,7 @@ import { dailyRows, dailyUnlocks, type DailyAnswer, type DailyItem } from '@/lib
 import { directionalAccent } from '@/lib/known/practiceTokens'
 import { PRACTICE_DAILY } from '@/lib/known/practiceFlags'
 import CheckInAnswerRows from '@/components/known/practice/CheckInAnswerRows'
-import TraitLibraryLink from '@/components/known/practice/TraitLibraryLink'
-import { BlobCluster } from '@/components/known/report/BlobCluster'
+import CheckInTop from '@/components/known/practice/CheckInTop'
 import { CLUSTER_COLOURS } from '@/lib/known/blobColour'
 import { domainOf } from '@/lib/known/traitOrder'
 import { type } from '@/lib/design/type'
@@ -185,36 +184,16 @@ export default function DailyCheckInPage() {
   return (
     <div className="min-h-screen bg-cream flex flex-col items-center">
       <div className="w-full max-w-md flex flex-col" style={{ padding: '40px 28px 40px 28px' }}>
-        {step === 0 ? (
-          <Link href="/practice" className="font-sans text-meta text-muted" style={{ display: 'inline-flex', alignItems: 'center', minHeight: 44 }}>← Your practice</Link>
-        ) : (
-          <button type="button" onClick={() => { setStep(step - 1); setError(null) }} className="font-sans text-meta text-muted" style={{ display: 'inline-flex', alignItems: 'center', minHeight: 44, background: 'none', border: 0, padding: 0, cursor: 'pointer', alignSelf: 'flex-start' }}>
-            ← Back
-          </button>
-        )}
-
-        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', margin: '10px 0 22px' }}>
-          <p className="font-sans text-meta text-muted" style={{ margin: 0 }}>Today&apos;s check-in · {step + 1} of {items.length}</p>
-          <div aria-hidden="true" style={{ display: 'flex', gap: 6 }}>
-            {items.map((x, n) => (
-              <span key={x.activationId} style={{ width: 8, height: 8, borderRadius: '50%', background: n === step ? '#262420' : answers.get(x.activationId)?.option ? '#8C8A83' : '#DAD3C3' }} />
-            ))}
-          </div>
-        </div>
-
-        {/* The trait as its blob from the report, word inside (the heading
-            itself stays for screen readers). */}
-        <h1 className="sr-only">{name}</h1>
-        {/* The cluster's canvas leaves room for blobs around the centre; a
-            single blob doesn't need it, so trim the space above and below. */}
-        <div aria-hidden="true" style={{ margin: '-36px -28px -52px' }}>
-          <BlobCluster key={item.activationId} traits={[{ facet: item.facetId, word: name, strength: 2 }]} hueOf={() => CLUSTER_COLOURS[domainOf(item.facetId) ?? 'Neuroticism']} onSelect={() => {}} labelsInside readability="light" />
-        </div>
-        <div style={{ textAlign: 'center' }}><TraitLibraryLink facet={item.facetId} /></div>
-        <p className="font-sans text-body text-charcoal-soft" style={{ margin: '14px 0 4px' }}>{prompt.question}</p>
-        <p className="font-sans text-meta text-muted" style={{ margin: '0 0 16px' }}>
-          {isFirst && step === 0 ? practicePurposeCopy(false) : 'This goes into your report as a record of what you noticed. There is no score.'}
-        </p>
+        <CheckInTop
+          back={step === 0 ? { href: '/practice' } : { onClick: () => { setStep(step - 1); setError(null) } }}
+          step={step + 1}
+          total={items.length}
+          facet={item.facetId}
+          name={name}
+          colour={CLUSTER_COLOURS[domainOf(item.facetId) ?? 'Neuroticism']}
+          question={prompt.question}
+          purpose={isFirst && step === 0 ? practicePurposeCopy(false) : 'This goes into your report as a record of what you noticed. There is no score.'}
+        />
 
         <CheckInAnswerRows options={prompt.options} selected={a?.option || null} onSelect={(id) => setAnswer(item.activationId, { option: id })} />
 

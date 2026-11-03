@@ -15,8 +15,7 @@ import { domainOf } from '@/lib/known/traitOrder'
 import { checkInOptionWord, getCheckInPrompt, type CheckInOption, type CheckInOptionId } from '@/lib/known/checkInOptions'
 import { practicePurposeCopy } from '@/lib/known/practicePurpose'
 import CheckInAnswerRows from '@/components/known/practice/CheckInAnswerRows'
-import TraitLibraryLink from '@/components/known/practice/TraitLibraryLink'
-import { BlobCluster } from '@/components/known/report/BlobCluster'
+import CheckInTop from '@/components/known/practice/CheckInTop'
 import { DayBlob, DayBlobDefs } from '@/components/known/practice/DayBlob'
 import { useLabFrame } from '../labFrame'
 import { ACTIVITY } from '../scenario'
@@ -56,21 +55,8 @@ export default function CheckInLab({ v, pick, t, id }: { v: 'current' | 'stacked
     <main className="min-h-screen bg-cream flex flex-col items-center">
       <DayBlobDefs />
       <div className="w-full max-w-md flex flex-col" style={{ padding: '40px 28px 40px 28px' }}>
-        <p style={{ ...type.meta, margin: 0, color: '#B4532A' }}>[LAB COPY] {v === 'current' ? 'The current check-in (lab copy of the real layout).' : 'Stacked option A: only the answer rows change.'}</p>
-        <span className="font-sans text-meta text-muted" style={{ display: 'inline-flex', alignItems: 'center', minHeight: 44 }}>← Your practice</span>
-        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', margin: '10px 0 22px' }}>
-          <p className="font-sans text-meta text-muted" style={{ margin: 0 }}>Today&apos;s check-in · 1 of 3</p>
-          <div aria-hidden="true" style={{ display: 'flex', gap: 6 }}>
-            {[0, 1, 2].map((n) => <span key={n} style={{ width: 8, height: 8, borderRadius: '50%', background: n === 0 ? '#262420' : '#DAD3C3' }} />)}
-          </div>
-        </div>
-        <h1 className="sr-only">{name}</h1>
-        <div aria-hidden="true" style={{ margin: '-36px -28px -52px' }}>
-          <BlobCluster traits={[{ facet, word: name, strength: 2 }]} hueOf={() => colour} onSelect={() => {}} labelsInside readability="light" />
-        </div>
-        <div style={{ textAlign: 'center' }}><TraitLibraryLink facet={facet} /></div>
-        <p className="font-sans text-body text-charcoal-soft" style={{ margin: '14px 0 4px' }}>{prompt.question}</p>
-        <p className="font-sans text-meta text-muted" style={{ margin: '0 0 16px' }}>{practicePurposeCopy(false)}</p>
+        <p style={{ ...type.meta, margin: 0, color: '#B4532A' }}>[LAB COPY] {v === 'current' ? 'The current check-in (the real top, CheckInTop).' : 'Stacked option A: only the answer rows change.'}</p>
+        <CheckInTop back={{ href: '/report/lab/loop/checkin' }} step={1} total={3} facet={facet} name={name} colour={colour} question={prompt.question} purpose={practicePurposeCopy(false)} />
         {v === 'current'
           ? <CheckInAnswerRows options={prompt.options} selected={selected} onSelect={setSelected} />
           : <StackedRows facet={facet} colour={colour} options={prompt.options} selected={selected} onSelect={setSelected} />}
