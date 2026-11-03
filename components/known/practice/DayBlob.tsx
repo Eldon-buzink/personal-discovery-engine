@@ -51,11 +51,13 @@ export function DayBlobDefs() {
 
 export type DayBlobState = 'filled' | 'hollow' | 'faint'
 
-export function DayBlob({ seed, colour, size = 22, state = 'filled', index = 0, animate = false, settle = false, label, style }: {
+export function DayBlob({ seed, colour, size = 22, state = 'filled', strength, index = 0, animate = false, settle = false, label, style }: {
   seed: string
   colour: HSL
   size?: number
   state?: DayBlobState
+  /** For a filled blob: how strong its colour is, 0 to 1 (a level, not a count). */
+  strength?: number
   /** Position in a group, for the stagger. */
   index?: number
   /** Play the entrance (fill or fade) when mounted. */
@@ -71,7 +73,7 @@ export function DayBlob({ seed, colour, size = 22, state = 'filled', index = 0, 
   }, [seed])
   const delay = `${Math.min(index, STAGGER_MAX - 1) * STAGGER_MS}ms`
   // faint: a soft, pale blob (not enough yet / not chosen); hollow: an outline (another day).
-  const fo = state === 'filled' ? 0.88 : state === 'faint' ? 0.28 : 0
+  const fo = state === 'filled' ? (strength === undefined ? 0.88 : 0.2 + 0.75 * Math.max(0, Math.min(1, strength))) : state === 'faint' ? 0.28 : 0
   const cls = [animate ? (state === 'filled' ? 'day-blob-fill' : 'day-blob-fade') : '', settle ? 'day-blob-settle' : ''].join(' ').trim()
   return (
     <svg viewBox="0 0 100 100" width={size} height={size} role={label ? 'img' : undefined} aria-label={label} aria-hidden={label ? undefined : true} style={{ overflow: 'visible', flexShrink: 0, ...style }}>

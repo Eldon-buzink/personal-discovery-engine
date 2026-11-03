@@ -38,7 +38,7 @@ const EXPERIMENT = { if: 'If I have a free hour on a work day,', then: 'then I w
 
 // ── Pieces ────────────────────────────────────────────────────────────────────
 
-const Section = ({ children, first }: { children: ReactNode; first?: boolean }) => (
+export const Section = ({ children, first }: { children: ReactNode; first?: boolean }) => (
   <section style={{ marginTop: first ? 28 : 40, paddingTop: first ? 0 : 28, borderTop: first ? 0 : `1px solid ${line}` }}>{children}</section>
 )
 const TraitName = ({ t }: { t: DemoTrait }) => <h2 style={{ ...type.traitWord, color: ink, margin: '0 0 16px' }}>{t.name}</h2>
@@ -46,7 +46,7 @@ const Big = ({ children }: { children: ReactNode }) => <p style={{ ...type.displ
 const Body = ({ children, quiet }: { children: ReactNode; quiet?: boolean }) => <p style={{ ...type.body, color: quiet ? soft : ink, margin: '10px 0 0' }}>{children}</p>
 const Meta = ({ children, top = 10 }: { children: ReactNode; top?: number }) => <p style={{ ...type.meta, margin: `${top}px 0 0` }}>{children}</p>
 const Chip = ({ children }: { children: ReactNode }) => <span style={{ ...type.ui, color: soft, border: '1px solid #DAD3C3', borderRadius: 999, padding: '2px 10px', display: 'inline-block' }}>{children}</span>
-const QuietLink = ({ children, onClick, expanded }: { children: ReactNode; onClick: () => void; expanded?: boolean }) => (
+export const QuietLink = ({ children, onClick, expanded }: { children: ReactNode; onClick: () => void; expanded?: boolean }) => (
   <button type="button" aria-expanded={expanded} onClick={onClick} style={{ ...type.ui, color: ink, background: 'none', border: 0, padding: 0, minHeight: 44, textDecoration: 'underline', textUnderlineOffset: 3, cursor: 'pointer' }}>{children}</button>
 )
 const Pill = ({ on, children, onClick }: { on?: boolean; children: ReactNode; onClick?: () => void }) => (
@@ -117,7 +117,7 @@ function EndNotes({ t, ds, tagged }: { t: DemoTrait; ds: CheckDay[]; tagged: boo
 }
 
 /** "What did you notice about this trait this week?" with Save and Nothing new (user_learnings). */
-function NoticeQuestion() {
+export function NoticeQuestion() {
   const [text, setText] = useState('')
   const [saved, setSaved] = useState<null | 'text' | 'nothing'>(null)
   if (saved) return <Body quiet>{saved === 'text' ? 'Saved. It will be in your month review.' : 'Saved as nothing new this week.'}</Body>
@@ -152,7 +152,7 @@ function WeekTrait({ t, ds, visual, tagged, compact }: { t: DemoTrait; ds: Check
 
 // ── Screens ───────────────────────────────────────────────────────────────────
 
-function Screen({ range, title, children }: { range: string; title: string; children: ReactNode }) {
+export function Screen({ range, title, children }: { range: string; title: string; children: ReactNode }) {
   return (
     <main style={{ minHeight: '100vh', background: color.bg, padding: '20px 16px 64px' }}>
       <DayBlobDefs />
@@ -217,7 +217,7 @@ function ContextBlobs({ t, answer, groups }: { t: DemoTrait; answer: Position; g
   )
 }
 
-function YourRead() {
+export function YourRead() {
   const [read, setRead] = useState<string | null>(null)
   return (
     <div style={{ marginTop: 24 }}>
@@ -228,7 +228,7 @@ function YourRead() {
   )
 }
 
-function SeeEveryDay({ t, f, ds }: { t: DemoTrait; f: Finding; ds: CheckDay[] }) {
+export function SeeEveryDay({ t, f, ds }: { t: DemoTrait; f: Finding; ds: CheckDay[] }) {
   const [open, setOpen] = useState(false)
   const groups = groupsOf(f, ds)
   return (
@@ -270,7 +270,7 @@ function NoticedLines({ items }: { items: { week: string; text: string }[] }) {
 }
 
 /** "Want to try something small?": 1 to 3 approved options (drafts in the lab) or your own, for one week. */
-function TrySmall({ t, f }: { t: DemoTrait; f: Finding | null }) {
+export function TrySmall({ t, f }: { t: DemoTrait; f: Finding | null }) {
   const [open, setOpen] = useState(false)
   const [chosen, setChosen] = useState<string | null>(null)
   const [own, setOwn] = useState({ if: '', then: '' })
@@ -306,7 +306,7 @@ function TrySmall({ t, f }: { t: DemoTrait; f: Finding | null }) {
   )
 }
 
-function DoneForNow() {
+export function DoneForNow() {
   const [done, setDone] = useState(false)
   return done
     ? <Meta top={28}>Paused. Your check-ins and what you noticed stay. You can pick it up again any time.</Meta>

@@ -110,3 +110,12 @@ From `lib/known/reviewLoop.ts`, run on the demo person (`app/report/lab/loop/sce
 
 - "Your quarter fits your report" may read as a verdict. A plainer option: "Steady came up most this quarter, the same word as your report."
 - "Done with this for now" pauses the trait. It is the same action as the switch in Manage, said kindly.
+
+## 6. The review in plain words (`lib/known/reviewPlain.ts`, after the owner's feedback)
+
+Board: `/report/lab/loop/plain`. The review shows only the trait you know (its blob and your report word); answers, tags and notes are behind "What is this based on". Each trait has two plain directions in `TRAIT_PLAIN` (all 30 drafted, [LAB COPY], for the owner to edit), e.g. Activity Level: slower / busier; Anxiety: calmer / more on edge.
+
+- `plainHeadline`: This week was slower than your report suggests. / This week was much like your report. / This month was more on edge than your report suggests.
+- `plainTagLine` (a week: an interpretation from few days): Days with people were busier than days alone.
+- `plainFinding` (a month, only after the finding engine): Days with people tend to be busier than other days. / Work days tend to be more on edge than rest days.
+- `plainSustained`: It has been that way every week this month.
