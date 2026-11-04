@@ -112,11 +112,8 @@ function Practice() {
       </section>
 
       <p style={{ ...type.meta, margin: '28px 0 10px' }}>Your reviews</p>
-      {/* The newest review: its own traits as a small cluster, marked new. */}
-      <section style={{ padding: '6px 18px 18px', borderRadius: 16, background: '#FFFFFF', border: `1.5px solid ${ink}`, textAlign: 'center' }}>
-        <div aria-hidden="true" style={{ maxWidth: 260, margin: '0 auto' }}>
-          <BlobCluster traits={TRAITS.map((t) => ({ facet: t.facet, word: '', strength: 2 }))} hueOf={(t) => colourOf(t.facet)} onSelect={() => {}} overview />
-        </div>
+      {/* The newest review, marked new; earlier ones in a quiet list below. */}
+      <section style={{ padding: '20px 18px 18px', borderRadius: 16, background: '#FFFFFF', border: `1.5px solid ${ink}`, textAlign: 'center' }}>
         <p style={{ ...type.ui, color: color.accent, margin: '0' }}>New</p>
         <p style={{ ...type.display3, color: ink, margin: '2px 0 0' }}>Your week and month are ready</p>
         <p style={{ ...type.body, color: soft, margin: '8px auto 0', maxWidth: 360 }}>{sum.lead}</p>
