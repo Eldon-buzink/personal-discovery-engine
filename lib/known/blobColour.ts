@@ -39,3 +39,22 @@ export function blobStops(c: Colour): { offset: string; color: string; opacity: 
 
 /** Dark text in the colour's own hue (the centre trait word on a blob). */
 export const inkFor = (c: Colour) => `hsl(${toHsl(c)[0]},45%,24%)`
+
+/**
+ * Colours for several traits shown together (the review's cluster): each
+ * trait takes its group's colour, and a second or third trait from the same
+ * group turns its hue a step (22 degrees, alternating sides) and darkens a
+ * little, so two traits from one group never look the same.
+ */
+export function distinctColours(traits: { facet: string; base: HSL }[]): Map<string, HSL> {
+  const seen = new Map<string, number>()
+  const out = new Map<string, HSL>()
+  for (const t of traits) {
+    const key = t.base.join('-')
+    const n = seen.get(key) ?? 0
+    seen.set(key, n + 1)
+    const step = Math.ceil(n / 2) * (n % 2 ? 1 : -1)
+    out.set(t.facet, [(t.base[0] + 22 * step + 360) % 360, t.base[1], clamp(t.base[2] - 6 * Math.abs(step))])
+  }
+  return out
+}

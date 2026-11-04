@@ -196,3 +196,75 @@ export function summaryLines(ts: TraitPeriod[], period: InsightPeriod, daysInPer
   const most = (ready.find((t) => (period === 'week' ? weekMeaning(t.days) : t.finding)) ?? shifted[0] ?? ready[0])?.facet ?? null
   return { lead, lines, most }
 }
+
+// ── What to take from it (owner feedback 2026-11-04) ─────────────────────────
+
+const WHEN: Record<Tag | 'others', string> = { people: "when you're with people", alone: "when you're on your own", work: 'on work days', rest: 'on rest days', other: 'on those days', others: 'on your other days' }
+const WHEN_PAST: Record<Tag | 'others', string> = { people: 'when you were with people', alone: 'when you were on your own', work: 'on work days', rest: 'on rest days', other: 'on those days', others: 'on your other days' }
+const cap = (x: string) => x.charAt(0).toUpperCase() + x.slice(1)
+
+/**
+ * The pattern tied back to the trait the person knows (their report word).
+ * "When you're with people, you're the Energized your report describes. On your other days, you're more “Steadily on the move”."
+ */
+export function takeawayLine(facet: string, name: string, report: Position | null, a: Tag | 'others', b: Tag | 'others', p: Position, bTop: Position | null, period: InsightPeriod): string | null {
+  if (!report) return null
+  const when = period === 'week' ? WHEN_PAST : WHEN
+  const lead = period === 'week' ? 'This week, ' : ''
+  const be = period === 'week' ? 'were' : "'re"
+  const you = (w: string) => (period === 'week' ? `you ${w}` : `you${w}`)
+  const rest = bTop && bTop !== p ? ` ${cap(when[b])}, ${you(be)} more ${q(answerLine(facet, bTop))}.` : ''
+  if (p === report) return `${cap(lead + when[a])}, ${you(be)} the ${name} your report describes.${rest}`
+  return `${cap(lead + when[a])}, ${you(be)} more ${q(answerLine(facet, p))}, which isn't where your report puts you.${rest}`
+}
+
+/** The days in a group of a week's meaning or a month's finding, and the most common answer on the other side. */
+export function otherSideTop(ds: CheckDay[], a: Tag | 'others', b: Tag | 'others'): Position | null {
+  const B = b === 'others' ? ds.filter((d) => !(a !== 'others' && d.tags.includes(a))) : ds.filter((d) => d.tags.includes(b) && !(a !== 'others' && d.tags.includes(a)))
+  return mostCommon(B)
+}
+
+/** The other side of a week's pair (people and alone, work and rest). */
+export const PAIR_OF: Record<Tag, Tag | 'others'> = { people: 'alone', alone: 'people', work: 'rest', rest: 'work', other: 'others' }
+
+// ── Reasons ──────────────────────────────────────────────────────────────────
+
+/** "You added a reason on 3 of 16 check-ins. Reasons are what let your review say why." Only when fewer than half have one. */
+export function reasonsLine(ds: CheckDay[]): string | null {
+  if (!ds.length) return null
+  const n = ds.filter((d) => d.note && d.note.trim()).length
+  if (n >= ds.length / 2) return null
+  return `You added a reason on ${n} of ${ds.length} check-ins. Reasons are what let your review say why.`
+}
+
+/** The end days without a note: the ones worth asking about. */
+export function daysWithoutWhy(ds: CheckDay[]): CheckDay[] {
+  return endsToTell(ds).flatMap((p) => ds.filter((d) => d.position === p && !(d.note && d.note.trim())))
+}
+
+/** "What made Wednesday “I pushed through without much wavering”?" */
+export function whyPrompt(facet: string, d: CheckDay): string {
+  return `What made ${weekdayOf(d.date)} ${q(answerLine(facet, d.position))}?`
+}
+
+// ── The summary, one card per trait ──────────────────────────────────────────
+
+export interface TraitCard { facet: string; name: string; ready: boolean; text: string }
+
+/** One or two sentences per trait for the summary. */
+export function traitCards(ts: TraitPeriod[], period: InsightPeriod): TraitCard[] {
+  const word = period === 'week' ? 'this week' : 'this month'
+  return ts.map((t) => {
+    if (t.days.length < REVIEW_MIN_DAYS) return { facet: t.facet, name: t.name, ready: false, text: `${t.days.length} ${t.days.length === 1 ? 'check-in' : 'check-ins'} ${word}. A review needs ${REVIEW_MIN_DAYS}.` }
+    const top = mostCommon(t.days)
+    const where = !top ? 'It moved around.' : top === t.report ? 'Right where your report puts you.' : `${cap(mostlyWord(t.days, top))} ${q(answerLine(t.facet, top))}, where your report says ${q(answerLine(t.facet, t.report!))}.`
+    let more = ''
+    if (period === 'week') {
+      const m = weekMeaning(t.days)
+      if (m) more = ` ${NOUN[m.a]} seemed to bring out ${q(answerLine(t.facet, m.p))}.`
+    } else if (t.finding) {
+      more = ` ${NOUN[t.finding.a]} ${t.finding.a === 'others' ? 'bring' : 'brings'} out ${q(answerLine(t.facet, t.finding.answer))}.`
+    }
+    return { facet: t.facet, name: t.name, ready: true, text: where + more }
+  })
+}

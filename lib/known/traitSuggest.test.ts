@@ -22,7 +22,7 @@ test('the prompt lists every candidate and fences the text; the schema allows on
   const p = suggestPrompt('how I socialise', C)
   for (const c of C) assert.ok(p.includes(`- ${c.facetId}:`))
   assert.ok(p.endsWith('<text>how I socialise</text>'))
-  const items = (suggestSchema(C) as any).properties.suggestions.items
+  const items = (suggestSchema(C) as { properties: { suggestions: { items: { properties: { facetId: { enum: string[] } } } } } }).properties.suggestions.items
   assert.deepEqual(items.properties.facetId.enum, C.map((c) => c.facetId))
 })
 

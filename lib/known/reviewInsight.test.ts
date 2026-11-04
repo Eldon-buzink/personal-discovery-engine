@@ -2,7 +2,7 @@ import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import type { CheckDay, Finding, Tag } from './findings'
 import type { Position } from './reviewRules'
-import { answerLine, backedUpLine, endDaysLine, endsToTell, everyWeekLine, monthMeaningLine, summaryLines, weekMeaningLine, whereLine } from './reviewInsight'
+import { answerLine, backedUpLine, endDaysLine, endsToTell, everyWeekLine, monthMeaningLine, otherSideTop, reasonsLine, daysWithoutWhy, summaryLines, takeawayLine, traitCards, weekMeaningLine, whereLine, whyPrompt } from './reviewInsight'
 
 const P = (...ps: Position[]) => ps.map((position) => ({ position }))
 // Monday 2026-10-26 on.
@@ -73,4 +73,32 @@ test('the summary across traits', () => {
   assert.equal(s.most, 'Activity Level')
   assert.equal(summaryLines([ts[1]], 'week', 7).lead, 'A week that fits your report: Steady sat where your report puts you.')
   assert.equal(summaryLines([ts[2]], 'week', 7).lead, 'Not enough check-ins yet this week for a review.')
+})
+
+test('what to take from it: tied back to the report word', () => {
+  assert.equal(otherSideTop(WEEK, 'people', 'alone'), null) // alone: one mid, one low, no single most common
+  assert.equal(otherSideTop(WEEK, 'people', 'others'), 'mid')
+  assert.equal(takeawayLine('Activity Level', 'Energized', 'high', 'people', 'others', 'high', 'mid', 'month'),
+    'When you\'re with people, you\'re the Energized your report describes. On your other days, you\'re more \u201cSteadily on the move\u201d.')
+  assert.equal(takeawayLine('Activity Level', 'Energized', 'high', 'people', 'alone', 'high', null, 'week'),
+    'This week, when you were with people, you were the Energized your report describes.')
+  assert.equal(takeawayLine('Anxiety', 'Alert', 'mid', 'work', 'rest', 'high', 'mid', 'month'),
+    'On work days, you\'re more \u201cI kept an eye out for what could go wrong most of the day\u201d, which isn\'t where your report puts you. On rest days, you\'re more \u201cI noticed it, but stayed steady\u201d.')
+})
+
+test('reasons: a nudge when fewer than half have one, and the end days to ask about', () => {
+  assert.equal(reasonsLine(WEEK), 'You added a reason on 3 of 7 check-ins. Reasons are what let your review say why.')
+  assert.equal(reasonsLine(WEEK.map((d) => ({ ...d, note: 'x' }))), null)
+  const plain = D(['mid', 'high', 'mid', 'low'])
+  assert.deepEqual(daysWithoutWhy(plain).map((d) => d.date), ['2026-10-27', '2026-10-29'])
+  assert.equal(whyPrompt('Activity Level', plain[1]), 'What made Tuesday \u201cGo, go, go\u201d?')
+})
+
+test('summary cards, one per trait', () => {
+  const cards = traitCards([
+    { facet: 'Activity Level', name: 'Energized', report: 'high', days: WEEK },
+    { facet: 'Orderliness', name: 'Organized', report: 'mid', days: D(['mid', 'mid']) },
+  ], 'week')
+  assert.equal(cards[0].text, 'Mostly \u201cSteadily on the move\u201d, where your report says \u201cGo, go, go\u201d. Time with people seemed to bring out \u201cGo, go, go\u201d.')
+  assert.deepEqual(cards[1], { facet: 'Orderliness', name: 'Organized', ready: false, text: '2 check-ins this week. A review needs 3.' })
 })

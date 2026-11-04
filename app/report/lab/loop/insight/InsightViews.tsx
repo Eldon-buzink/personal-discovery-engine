@@ -10,14 +10,16 @@
 
 import { useState, type ReactNode } from 'react'
 import { type, color } from '@/lib/design/type'
-import { CLUSTER_COLOURS, type HSL } from '@/lib/known/blobColour'
+import { CLUSTER_COLOURS, distinctColours, type HSL } from '@/lib/known/blobColour'
 import { domainOf } from '@/lib/known/traitOrder'
 import { getCheckInPrompt } from '@/lib/known/checkInOptions'
 import { practicePurposeCopy } from '@/lib/known/practicePurpose'
 import { detectFindings, headline, type CheckDay, type Finding } from '@/lib/known/findings'
 import { counts, mostCommon, type Position } from '@/lib/known/reviewRules'
 import { experimentsAllowed, optionsFor } from '@/lib/known/experimentLibrary'
-import { backedUpLine, endDaysLine, endsToTell, everyWeekLine, monthMeaningLine, summaryLines, weekMeaningLine, whereLine, type TraitPeriod } from '@/lib/known/reviewInsight'
+import { PAIR_OF, backedUpLine, daysWithoutWhy, endDaysLine, endsToTell, everyWeekLine, monthMeaningLine, otherSideTop, reasonsLine, summaryLines, takeawayLine, traitCards, weekMeaning, weekMeaningLine, whereLine, whyPrompt, type TraitPeriod } from '@/lib/known/reviewInsight'
+import { RESEARCH, researchFor, type ResearchNote } from '@/lib/known/reviewResearch'
+import AffirmationCard from '@/components/known/practice/AffirmationCard'
 import { BlobCluster } from '@/components/known/report/BlobCluster'
 import CheckInTop from '@/components/known/practice/CheckInTop'
 import CheckInAnswerRows from '@/components/known/practice/CheckInAnswerRows'
@@ -30,7 +32,6 @@ import { ACTIVITY, ANXIOUS, DAYS, LAST_WEEK, MONTH, NOTICED, ORDERLINESS, SELF_D
 export type InsightViewId = 'practice' | 'week' | 'week-energized' | 'week-steady' | 'month' | 'month-energized' | 'month-steady' | 'month-alert' | 'checkin-exp'
 
 const ink = color.ink, soft = color.body, line = '#E5E1D5'
-const colourOf = (facet: string): HSL => CLUSTER_COLOURS[domainOf(facet) ?? 'Neuroticism']
 const ORDER: Position[] = ['low', 'mid', 'high']
 const MIN = 3
 const view = (s: InsightViewId) => `/report/lab/loop/insight/view?s=${s}`
@@ -39,6 +40,10 @@ const MONTH_TRAITS = [ACTIVITY, SELF_DISC, ANXIOUS]
 const weekOf = (t: DemoTrait) => between(t.days, LAST_WEEK, LAST_WEEK + 7)
 const monthOf = (t: DemoTrait) => between(t.days, MONTH, DAYS)
 const weeksOf = (t: DemoTrait) => [0, 1, 2, 3].map((k) => between(t.days, MONTH + 7 * k, MONTH + 7 * (k + 1)))
+// Two traits from one group (Steady and Organized) never share a colour.
+const COLOURS = distinctColours([...TRAITS, ANXIOUS].map((t) => ({ facet: t.facet, base: CLUSTER_COLOURS[domainOf(t.facet) ?? 'Neuroticism'] })))
+const colourOf = (facet: string): HSL => COLOURS.get(facet) ?? CLUSTER_COLOURS[domainOf(facet) ?? 'Neuroticism']
+const tint = ([h, sat]: HSL) => `hsl(${h},${Math.min(sat, 40)}%,95%)`
 
 // ── Pieces ────────────────────────────────────────────────────────────────────
 
@@ -93,43 +98,45 @@ function AnswerRows({ t, ds }: { t: DemoTrait; ds: CheckDay[] }) {
 // ── Your practice: what is ready ──────────────────────────────────────────────
 
 function Practice() {
+  const sum = summaryLines(TRAITS.map((t) => ({ facet: t.facet, name: t.name, report: t.report, days: weekOf(t) })), 'week', 7)
+  const earlier = [
+    { range: 'Oct 19 – Oct 25', kind: 'Week' }, { range: 'Oct 12 – Oct 18', kind: 'Week' }, { range: 'Oct 5 – Oct 11', kind: 'Week' }, { range: 'Sep 7 – Oct 4', kind: 'Month' },
+  ]
   return (
     <Page>
-      <h1 style={{ ...type.display2, color: ink, margin: '8px 0 0' }}>Your practice</h1>
-      <a href={view('week')} style={{ display: 'block', marginTop: 20, padding: '18px 18px 14px', borderRadius: 16, background: '#FFFFFF', border: `1px solid ${line}`, textDecoration: 'none' }}>
-        <p style={{ ...type.meta, margin: 0 }}>Oct 26 – Nov 1</p>
-        <p style={{ ...type.display4, color: ink, margin: '2px 0 0' }}>Your week is ready</p>
-        <ul style={{ listStyle: 'none', margin: '12px 0 0', padding: 0 }}>
-          {TRAITS.map((t) => {
-            const n = weekOf(t).length
-            return (
-              <li key={t.facet} style={{ display: 'flex', alignItems: 'center', gap: 10, padding: '8px 0', borderTop: `1px solid ${line}` }}>
-                <DayBlob seed={`p-${t.facet}`} colour={colourOf(t.facet)} size={28} state={n >= MIN ? 'filled' : 'faint'} />
-                <span style={{ ...type.ui, color: ink, flex: 1 }}>{t.name}</span>
-                <span style={{ ...type.meta }}>{n >= MIN ? 'Ready' : `${n} check-ins this week. A review needs ${MIN}.`}</span>
-              </li>
-            )
-          })}
-        </ul>
-        <p style={{ ...type.ui, color: ink, margin: '10px 0 0', textDecoration: 'underline', textUnderlineOffset: 3 }}>Open your week</p>
-      </a>
-      <a href={view('month')} style={{ display: 'block', marginTop: 12, padding: '18px 18px 14px', borderRadius: 16, background: '#FFFFFF', border: `1px solid ${line}`, textDecoration: 'none' }}>
-        <p style={{ ...type.meta, margin: 0 }}>Oct 5 – Nov 1</p>
-        <p style={{ ...type.display4, color: ink, margin: '2px 0 0' }}>Your month is ready</p>
-        <ul style={{ listStyle: 'none', margin: '12px 0 0', padding: 0 }}>
-          {MONTH_TRAITS.map((t) => {
-            const f = headline(detectFindings(monthOf(t))).headline
-            return (
-              <li key={t.facet} style={{ display: 'flex', alignItems: 'center', gap: 10, padding: '8px 0', borderTop: `1px solid ${line}` }}>
-                <DayBlob seed={`pm-${t.facet}`} colour={colourOf(t.facet)} size={28} />
-                <span style={{ ...type.ui, color: ink, flex: 1 }}>{t.name}</span>
-                <span style={{ ...type.meta }}>{f ? 'A pattern to look at' : 'No pattern yet. Tag your days to find one.'}</span>
-              </li>
-            )
-          })}
-        </ul>
-        <p style={{ ...type.ui, color: ink, margin: '10px 0 0', textDecoration: 'underline', textUnderlineOffset: 3 }}>Open your month</p>
-      </a>
+      <h1 style={{ ...type.display2, color: ink, margin: '8px 0 16px' }}>Your practice</h1>
+      <AffirmationCard facet={ACTIVITY.facet} word={ACTIVITY.name} direction="high" />
+      <section style={{ padding: 18, borderRadius: 14, background: '#FFFFFF', border: `1px solid ${line}` }}>
+        <p style={{ ...type.display4, color: ink, margin: 0 }}>Checked in today</p>
+        <p style={{ ...type.body, color: soft, margin: '6px 0 0' }}>All 3 traits are done for today.</p>
+      </section>
+
+      <p style={{ ...type.meta, margin: '28px 0 10px' }}>Your reviews</p>
+      {/* The newest review: its own traits as a small cluster, marked new. */}
+      <section style={{ padding: '6px 18px 18px', borderRadius: 16, background: '#FFFFFF', border: `1.5px solid ${ink}`, textAlign: 'center' }}>
+        <div aria-hidden="true" style={{ maxWidth: 260, margin: '0 auto' }}>
+          <BlobCluster traits={TRAITS.map((t) => ({ facet: t.facet, word: '', strength: 2 }))} hueOf={(t) => colourOf(t.facet)} onSelect={() => {}} overview />
+        </div>
+        <p style={{ ...type.ui, color: color.accent, margin: '0' }}>New</p>
+        <p style={{ ...type.display3, color: ink, margin: '2px 0 0' }}>Your week and month are ready</p>
+        <p style={{ ...type.body, color: soft, margin: '8px auto 0', maxWidth: 360 }}>{sum.lead}</p>
+        <div style={{ display: 'flex', gap: 10, justifyContent: 'center', flexWrap: 'wrap', marginTop: 16 }}>
+          <Button primary href={view('week')}>Open your week</Button>
+          <Button href={view('month')}>Open your month</Button>
+        </div>
+      </section>
+      <p style={{ ...type.meta, margin: '24px 0 4px' }}>Earlier</p>
+      <ul style={{ listStyle: 'none', margin: 0, padding: 0 }}>
+        {earlier.map((e) => (
+          <li key={e.range}>
+            <a href={view(e.kind === 'Week' ? 'week' : 'month')} style={{ display: 'flex', alignItems: 'center', gap: 10, minHeight: 48, borderTop: `1px solid ${line}`, textDecoration: 'none' }}>
+              <span style={{ ...type.body, color: ink, flex: 1 }}>{e.range}</span>
+              <span style={{ ...type.meta }}>{e.kind}</span>
+              <span aria-hidden="true" style={{ ...type.ui, color: soft }}>›</span>
+            </a>
+          </li>
+        ))}
+      </ul>
     </Page>
   )
 }
@@ -146,21 +153,22 @@ function ClusterReview({ period, start }: { period: 'week' | 'month'; start: str
   const traits = period === 'week' ? TRAITS : MONTH_TRAITS
   const daysOf = (t: DemoTrait) => (period === 'week' ? weekOf(t) : monthOf(t))
   const [selected, setSelected] = useState<string | null>(start)
-  const [order, setOrder] = useState(() => traits.map((t) => t.facet))
+  const [order, setOrder] = useState(() => { const all = traits.map((t) => t.facet); return start ? [start, ...all.filter((f) => f !== start)] : all })
   const select = (facet: string) => { setSelected(facet); setOrder((o) => [facet, ...o.filter((f) => f !== facet)]) }
   const back = () => setSelected(null)
   const items = order.map((f) => traits.find((t) => t.facet === f)!).map((t) => ({ facet: t.facet, word: t.name, strength: 2, ready: daysOf(t).length >= MIN }))
   const periods: TraitPeriod[] = traits.map((t) => ({ facet: t.facet, name: t.name, report: t.report, days: daysOf(t), finding: period === 'month' ? headline(detectFindings(daysOf(t))).headline : null }))
   const sum = summaryLines(periods, period, period === 'week' ? 7 : 28)
   const chosen = selected ? traits.find((t) => t.facet === selected)! : null
-  const openFirst = sum.most ? traits.find((t) => t.facet === sum.most)! : null
+  const reasons = reasonsLine(traits.flatMap((t) => daysOf(t)))
+  const askFirst = traits.find((t) => daysOf(t).length >= MIN && daysWithoutWhy(daysOf(t)).length > 0) ?? null
   return (
     <Page back={{ href: view('practice'), label: 'Your practice' }}>
       <div style={{ textAlign: 'center' }}>
         <p style={{ ...type.meta, margin: '8px 0 0' }}>{period === 'week' ? 'Oct 26 – Nov 1' : 'Oct 5 – Nov 1'}</p>
-        <h1 style={{ ...type.display2, color: ink, margin: '2px 0 0' }}>{period === 'week' ? 'Your week' : 'Your month'}</h1>
+        <h1 style={{ ...type.display2, color: ink, margin: '2px 0 0' }}>{period === 'week' ? 'Your week in short' : 'Your month in short'}</h1>
         <div style={{ height: 52, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-          {chosen && <button type="button" onClick={back} style={PILL}>← Back to {period === 'week' ? 'your week' : 'your month'}</button>}
+          {chosen && <button type="button" onClick={back} style={PILL}>← Back to the summary</button>}
         </div>
         <div style={{ maxWidth: 520, margin: '0 auto' }}>
           <BlobCluster traits={items} hueOf={(t) => colourOf(t.facet)} onSelect={select} overview={!chosen} opacityOf={(t) => (t.ready ? 1 : 0.35)} satellites="breathe" labelsInside readability="light" />
@@ -174,14 +182,28 @@ function ClusterReview({ period, start }: { period: 'week' | 'month'; start: str
           </div>
         ) : period === 'week' ? <WeekTrait key={chosen.facet} t={chosen} /> : <MonthTrait key={chosen.facet} t={chosen} />
       ) : (
-        <div style={{ textAlign: 'center', marginTop: 20 }}>
-          <h2 style={{ ...type.traitWord, color: ink, margin: 0 }}>{period === 'week' ? 'Your week' : 'Your month'} in short</h2>
-          <p style={{ ...type.display4, color: soft, margin: '14px auto 0', maxWidth: 440 }}>{sum.lead}</p>
-          <ul style={{ listStyle: 'none', margin: '18px auto 0', padding: 0, maxWidth: 440, textAlign: 'left' }}>
-            {sum.lines.map((l) => <li key={l} style={{ ...type.body, color: soft, padding: '8px 0', borderTop: `1px solid ${line}` }}>{l}</li>)}
-          </ul>
-          {openFirst && <button type="button" onClick={() => select(openFirst.facet)} style={{ ...PILL, marginTop: 18 }}>Open {openFirst.name}</button>}
-          <p style={{ ...type.meta, margin: '14px 0 0' }}>Tap a trait above to see its {period}.</p>
+        <div style={{ marginTop: 12 }}>
+          <p style={{ ...type.display4, color: ink, margin: '0 auto', maxWidth: 460, textAlign: 'center' }}>{sum.lead}</p>
+          <p style={{ ...type.meta, margin: '8px 0 0', textAlign: 'center' }}>{sum.lines[0]}</p>
+          <div style={{ display: 'grid', gap: 10, marginTop: 20 }}>
+            {traitCards(periods, period).map((c) => (
+              <button key={c.facet} type="button" onClick={() => select(c.facet)}
+                style={{ display: 'flex', alignItems: 'flex-start', gap: 12, width: '100%', textAlign: 'left', padding: '14px 16px', borderRadius: 16, border: 0, background: c.ready ? tint(colourOf(c.facet)) : 'transparent', outline: c.ready ? 'none' : `1px solid ${line}`, cursor: 'pointer' }}>
+                <DayBlob seed={`card-${c.facet}`} colour={colourOf(c.facet)} size={34} state={c.ready ? 'filled' : 'faint'} />
+                <span style={{ flex: 1 }}>
+                  <span style={{ ...type.traitWord, fontSize: 22, color: ink, display: 'block' }}>{c.name}</span>
+                  <span style={{ ...type.body, color: c.ready ? ink : soft, display: 'block', marginTop: 2 }}>{c.text}</span>
+                </span>
+                {c.ready && <span aria-hidden="true" style={{ ...type.ui, color: soft, alignSelf: 'center' }}>›</span>}
+              </button>
+            ))}
+          </div>
+          {reasons && (
+            <div style={{ marginTop: 16, padding: '14px 16px', borderRadius: 16, border: `1px dashed ${line}` }}>
+              <p style={{ ...type.body, color: ink, margin: 0 }}>{reasons}</p>
+              {askFirst && <button type="button" onClick={() => select(askFirst.facet)} style={{ ...PILL, marginTop: 10 }}>Add a few reasons</button>}
+            </div>
+          )}
         </div>
       )}
     </Page>
@@ -191,6 +213,63 @@ function ClusterReview({ period, start }: { period: 'week' | 'month'; start: str
 const PILL = { ...type.ui, minHeight: 44, padding: '0 16px', borderRadius: 999, border: `1px solid ${line}`, background: '#FFFFFF', color: ink, cursor: 'pointer' } as const
 
 // ── One trait ─────────────────────────────────────────────────────────────────
+
+/** The end days without a note: ask what made them so, right here. */
+function WhyPrompts({ t, ds }: { t: DemoTrait; ds: CheckDay[] }) {
+  const days = daysWithoutWhy(ds)
+  const [saved, setSaved] = useState<Record<string, string>>({})
+  const [text, setText] = useState<Record<string, string>>({})
+  if (!days.length) return null
+  return (
+    <div style={{ display: 'grid', gap: 12, marginTop: 20 }}>
+      {days.map((d) => (
+        <div key={d.date} style={{ padding: '14px 16px', borderRadius: 14, background: tint(colourOf(t.facet)) }}>
+          {saved[d.date] ? (
+            <p style={{ ...type.body, color: soft, margin: 0 }}>Saved as that day&apos;s note. Your next review can use it.</p>
+          ) : (
+            <>
+              <label htmlFor={`why-${d.date}`} style={{ ...type.body, color: ink, display: 'block' }}>{whyPrompt(t.facet, d)}</label>
+              <div style={{ display: 'flex', gap: 8, marginTop: 8 }}>
+                <input id={`why-${d.date}`} value={text[d.date] ?? ''} maxLength={140} onChange={(e) => setText({ ...text, [d.date]: e.target.value })} placeholder="A few words is enough"
+                  style={{ ...type.body, flex: 1, minWidth: 0, padding: '10px 12px', borderRadius: 10, border: '1px solid #DAD3C3', background: '#FFFFFF', color: ink }} />
+                <button type="button" onClick={() => (text[d.date] ?? '').trim() && setSaved({ ...saved, [d.date]: text[d.date] })} style={{ ...PILL, borderRadius: 10 }}>Add</button>
+              </div>
+            </>
+          )}
+        </div>
+      ))}
+    </div>
+  )
+}
+
+/** A research note with its source; marked as a draft until the owner checks it. */
+const Research = ({ n }: { n: ResearchNote }) => (
+  <div style={{ marginTop: 16, padding: '16px 18px', borderRadius: 14, background: '#FFFFFF', border: `1px solid ${line}` }}>
+    <p style={{ ...type.meta, margin: 0 }}>What research finds</p>
+    <p style={{ ...type.body, color: ink, margin: '4px 0 0' }}>{n.text}</p>
+    <p style={{ ...type.meta, margin: '6px 0 0' }}>{n.source}{!n.verified && ' · draft, source to check'}</p>
+  </div>
+)
+
+/** What to take from it: the pattern tied back to the report word, then what research finds. */
+function TakeAway({ t, ds, period, f }: { t: DemoTrait; ds: CheckDay[]; period: 'week' | 'month'; f?: Finding | null }) {
+  const m = period === 'week' ? weekMeaning(ds) : f ? { a: f.a, p: f.answer } : null
+  const b = m ? (period === 'week' ? PAIR_OF[m.a as keyof typeof PAIR_OF] : f!.b) : null
+  const top = mostCommon(ds)
+  const line1 = m && b
+    ? takeawayLine(t.facet, t.name, t.report, m.a, b, m.p, otherSideTop(ds, m.a, b), period)
+    : top && top !== t.report
+      ? `A ${period} away from your report is common. It doesn't change what your report found; it shows how ${t.name} plays out from day to day.`
+      : `This ${period} fits what your report found about ${t.name}.`
+  return (
+    <>
+      <H2>What to take from it</H2>
+      <Lead>{line1}</Lead>
+      <Research n={researchFor(t.facet, m ? m.a : null)} />
+    </>
+  )
+}
+
 
 function WeekTrait({ t }: { t: DemoTrait }) {
   const ds = weekOf(t)
@@ -204,6 +283,8 @@ function WeekTrait({ t }: { t: DemoTrait }) {
       <H2>What went with it</H2>
       {endsToTell(ds).map((p) => <Body key={p}>{endDaysLine(t.facet, ds, p)}</Body>)}
       {meaning && <Lead>{meaning}</Lead>}
+      <WhyPrompts t={t} ds={ds} />
+      <TakeAway t={t} ds={ds} period="week" />
       <div style={{ marginTop: 12 }}><NoticeQuestion /></div>
     </>
   )
@@ -249,6 +330,7 @@ function TryCard({ t, f }: { t: DemoTrait; f: Finding | null }) {
             </div>
           )}
           <div style={{ marginTop: 16 }}><Button primary onClick={() => text && setAdded(true)}>Add to my check-in</Button></div>
+          <p style={{ ...type.meta, margin: '12px 0 0' }}>{RESEARCH['if-then'].text} {RESEARCH['if-then'].source}, draft, source to check.</p>
         </>
       )}
     </Card>
@@ -299,9 +381,10 @@ function MonthTrait({ t }: { t: DemoTrait }) {
           <Lead>{monthMeaningLine(t.facet, f)}</Lead>
           {backed && <Body>{backed}</Body>}
           <SeeEveryDay t={t} f={f} ds={ds} />
-          <YourRead />
         </>
       )}
+      <TakeAway t={t} ds={ds} period="month" f={f} />
+      {f && <YourRead />}
       <TryCard t={t} f={f} />
       <KeepCard t={t} />
     </>

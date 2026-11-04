@@ -126,7 +126,8 @@ export function BlobCluster<T extends ClusterItem>({ traits, hueOf, onSelect, op
     if (firstLayout.current) { firstLayout.current = false; return }
     if (prefersReducedMotion()) return
     setMoving(true)
-    const id = window.setTimeout(() => setMoving(false), DUR_ENTER * 0.7)
+    // Names come back once the blobs have arrived (the move takes DUR_ENTER), never mid-flight.
+    const id = window.setTimeout(() => setMoving(false), DUR_ENTER + 40)
     return () => window.clearTimeout(id)
   }, [placed])
 
