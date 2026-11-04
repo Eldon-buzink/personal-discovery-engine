@@ -27,8 +27,14 @@ function activity(i: number): Position {
   if (wd === 6) return i % 14 === 6 ? 'low' : 'mid' // Sunday, time alone
   return 'mid'
 }
-// A 5-day cycle, out of step with the week, so it never lines up with Work or Rest.
-const SELF_DISCIPLINE: Position[] = ['mid', 'high', 'mid', 'low', 'mid']
+// Self-Discipline: steady most days; Fridays slip (3 of the last 4), and the
+// busiest days (Tuesday and Saturday, with people) are the ones they push through.
+function selfDiscipline(i: number): Position {
+  const wd = i % 7
+  if (wd === 4 && i !== MONTH + 18) return 'low'
+  if ((wd === 1 || wd === 5) && i !== MONTH + 12) return 'high'
+  return 'mid'
+}
 const ANXIETY = (i: number): Position => (i % 7 < 5 ? 'high' : 'mid')
 
 function build(pos: (i: number) => Position, opts: { notes?: Record<number, string>; skip?: (i: number) => boolean } = {}): CheckDay[] {
@@ -50,7 +56,7 @@ export const ACTIVITY: DemoTrait = {
 }
 export const SELF_DISC: DemoTrait = {
   facet: 'Self-Discipline', name: 'Steady', report: 'mid', order: 1,
-  days: build((i) => SELF_DISCIPLINE[i % 5], { notes: { [LAST_WEEK + 5]: 'Skipped the run, too tired.' } }),
+  days: build(selfDiscipline, { notes: { [MONTH + 4]: 'Long week, ran out of steam.', [MONTH + 11]: 'Tired by the end of the week.', [LAST_WEEK + 4]: 'Skipped the run, too tired.', [LAST_WEEK + 1]: 'Got through the whole list before lunch.' } }),
 }
 export const ORDERLINESS: DemoTrait = {
   facet: 'Orderliness', name: 'Organized', report: 'mid', order: 2,

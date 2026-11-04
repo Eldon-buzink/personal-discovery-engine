@@ -37,6 +37,12 @@ export const RESEARCH: Record<string, ResearchNote> = {
     source: 'Sonnentag and Fritz, 2015, Journal of Organizational Behavior',
     verified: false,
   },
+  memory: {
+    id: 'memory',
+    text: 'When people look back on an experience, they tend to remember its most intense moment and how it ended more than the rest of it.',
+    source: 'Kahneman, Fredrickson, Schreiber and Redelmeier, 1993, Psychological Science',
+    verified: false,
+  },
   'if-then': {
     id: 'if-then',
     text: 'Plans in the form "If this happens, then I will do that" help people follow through. Across 94 studies they made a clear difference.',

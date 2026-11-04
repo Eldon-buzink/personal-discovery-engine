@@ -10,15 +10,18 @@
 
 import { useState, type ReactNode } from 'react'
 import { type, color } from '@/lib/design/type'
-import { CLUSTER_COLOURS, distinctColours, type HSL } from '@/lib/known/blobColour'
+import { CLUSTER_COLOURS, distinctColours, hslCss, type HSL } from '@/lib/known/blobColour'
 import { domainOf } from '@/lib/known/traitOrder'
 import { getCheckInPrompt } from '@/lib/known/checkInOptions'
 import { practicePurposeCopy } from '@/lib/known/practicePurpose'
 import { detectFindings, headline, type CheckDay, type Finding } from '@/lib/known/findings'
 import { counts, mostCommon, type Position } from '@/lib/known/reviewRules'
 import { experimentsAllowed, optionsFor } from '@/lib/known/experimentLibrary'
-import { PAIR_OF, backedUpLine, daysWithoutWhy, endDaysLine, endsToTell, everyWeekLine, monthMeaningLine, otherSideTop, reasonsLine, summaryLines, takeawayLine, traitCards, weekMeaning, weekMeaningLine, whereLine, whyPrompt, type TraitPeriod } from '@/lib/known/reviewInsight'
+import { daysWithoutWhy, endDaysLine, endsToTell, everyWeekLine, monthMeaningLine, reasonsLine, summaryLines, traitCards, weekMeaning, weekMeaningLine, whereLine, whyPrompt, type TraitPeriod } from '@/lib/known/reviewInsight'
 import { RESEARCH, researchFor, type ResearchNote } from '@/lib/known/reviewResearch'
+import { betweenFacts, factLine, factsFor, rankFacts, reportGapFact, trendFact, weekdayFacts, type Fact } from '@/lib/known/reviewFacts'
+import type { Insight } from '@/lib/known/reviewWriter'
+import { SAMPLE } from './sampleInsights'
 import AffirmationCard from '@/components/known/practice/AffirmationCard'
 import { BlobCluster } from '@/components/known/report/BlobCluster'
 import CheckInTop from '@/components/known/practice/CheckInTop'
@@ -27,7 +30,7 @@ import { DayBlob, DayBlobDefs } from '@/components/known/practice/DayBlob'
 import { directionalAccent } from '@/lib/known/practiceTokens'
 import { useLabFrame } from '../labFrame'
 import { NoticeQuestion, SeeEveryDay, YourRead } from '../LoopViews'
-import { ACTIVITY, ANXIOUS, DAYS, LAST_WEEK, MONTH, NOTICED, ORDERLINESS, SELF_DISC, between, type DemoTrait } from '../scenario'
+import { ACTIVITY, ANXIOUS, DAYS, LAST_WEEK, MONTH, ORDERLINESS, SELF_DISC, between, type DemoTrait } from '../scenario'
 
 export type InsightViewId = 'practice' | 'week' | 'week-energized' | 'week-steady' | 'month' | 'month-energized' | 'month-steady' | 'month-alert' | 'checkin-exp'
 
@@ -59,9 +62,7 @@ function Page({ children, back }: { children: ReactNode; back?: { href: string; 
     </main>
   )
 }
-const Lead = ({ children }: { children: ReactNode }) => <p style={{ ...type.display4, color: ink, margin: '20px 0 0' }}>{children}</p>
 const Body = ({ children, quiet }: { children: ReactNode; quiet?: boolean }) => <p style={{ ...type.body, color: quiet ? soft : ink, margin: '12px 0 0' }}>{children}</p>
-const H2 = ({ children }: { children: ReactNode }) => <h2 style={{ ...type.ui, color: soft, margin: '36px 0 0' }}>{children}</h2>
 const Card = ({ children }: { children: ReactNode }) => <section style={{ marginTop: 32, padding: '20px 18px', borderRadius: 16, background: '#FFFFFF', border: `1px solid ${line}` }}>{children}</section>
 const Button = ({ children, onClick, primary, href }: { children: ReactNode; onClick?: () => void; primary?: boolean; href?: string }) => {
   const s = { ...type.ui, display: 'inline-flex', alignItems: 'center', justifyContent: 'center', minHeight: 44, padding: '0 18px', borderRadius: 10, border: primary ? 0 : `1px solid ${ink}`, background: primary ? ink : 'transparent', color: primary ? color.bg : ink, cursor: 'pointer', textDecoration: 'none' } as const
@@ -180,8 +181,9 @@ function ClusterReview({ period, start }: { period: 'week' | 'month'; start: str
         ) : period === 'week' ? <WeekTrait key={chosen.facet} t={chosen} /> : <MonthTrait key={chosen.facet} t={chosen} />
       ) : (
         <div style={{ marginTop: 12 }}>
-          <p style={{ ...type.display4, color: ink, margin: '0 auto', maxWidth: 460, textAlign: 'center' }}>{sum.lead}</p>
-          <p style={{ ...type.meta, margin: '8px 0 0', textAlign: 'center' }}>{sum.lines[0]}</p>
+          <InsightHero insight={SAMPLE[`${period}:summary`]} fallback={sum.lead} based={`${sum.lines[0]} Across ${traits.filter((x) => daysOf(x).length >= MIN).length} traits.`} colour={null} />
+          <NextWeek insight={SAMPLE[`${period}:summary`]} />
+          <h3 style={{ ...type.ui, color: soft, margin: '32px 0 10px' }}>Your traits</h3>
           <div style={{ display: 'grid', gap: 10, marginTop: 20 }}>
             {traitCards(periods, period).map((c) => (
               <button key={c.facet} type="button" onClick={() => select(c.facet)}
@@ -213,7 +215,8 @@ const PILL = { ...type.ui, minHeight: 44, padding: '0 16px', borderRadius: 999, 
 
 /** The end days without a note: ask what made them so, right here. */
 function WhyPrompts({ t, ds }: { t: DemoTrait; ds: CheckDay[] }) {
-  const days = daysWithoutWhy(ds)
+  // At most the two most recent: a short ask, not a form.
+  const days = daysWithoutWhy(ds).sort((a, b) => b.date.localeCompare(a.date)).slice(0, 2)
   const [saved, setSaved] = useState<Record<string, string>>({})
   const [text, setText] = useState<Record<string, string>>({})
   if (!days.length) return null
@@ -248,44 +251,119 @@ const Research = ({ n }: { n: ResearchNote }) => (
   </div>
 )
 
-/** What to take from it: the pattern tied back to the report word, then what research finds. */
-function TakeAway({ t, ds, period, f }: { t: DemoTrait; ds: CheckDay[]; period: 'week' | 'month'; f?: Finding | null }) {
-  const m = period === 'week' ? weekMeaning(ds) : f ? { a: f.a, p: f.answer } : null
-  const b = m ? (period === 'week' ? PAIR_OF[m.a as keyof typeof PAIR_OF] : f!.b) : null
-  const top = mostCommon(ds)
-  const line1 = m && b
-    ? takeawayLine(t.facet, t.name, t.report, m.a, b, m.p, otherSideTop(ds, m.a, b), period)
-    : top && top !== t.report
-      ? `A ${period} away from your report is common. It doesn't change what your report found; it shows how ${t.name} plays out from day to day.`
-      : `This ${period} fits what your report found about ${t.name}.`
+const NAMES: Record<string, string> = Object.fromEntries([...TRAITS, ANXIOUS].map((x) => [x.facet, x.name]))
+const quarterWeeks = (t: DemoTrait) => Array.from({ length: 13 }, (_, k) => between(t.days, 7 * k, 7 * (k + 1)))
+
+/**
+ * The facts the code found for one trait, strongest first, as plain lines
+ * (the model's input, and the "What else stood out" list): the context
+ * pattern, then traits moving together, a weekday that stands out, a trend,
+ * and the gap with the report.
+ */
+function factsOf(t: DemoTrait, period: 'week' | 'month') {
+  const ds = period === 'week' ? weekOf(t) : monthOf(t)
+  const f = period === 'month' ? headline(detectFindings(ds)).headline : null
+  const m = period === 'week' ? weekMeaning(ds) : null
+  const tag = f ? f.a : m ? m.a : null
+  const peers = (period === 'week' ? TRAITS : MONTH_TRAITS).map((x) => ({ facet: x.facet, name: x.name, report: x.report, days: period === 'week' ? weekOf(x) : monthOf(x) })).filter((x) => x.days.length >= MIN)
+  const found: Fact[] = [...betweenFacts(peers), ...weekdayFacts(t.facet, monthOf(t), tag)]
+  const trend = trendFact(t.facet, quarterWeeks(t)); if (trend) found.push(trend)
+  const gap = reportGapFact(t.facet, t.report, weeksOf(t)); if (gap) found.push(gap)
+  const mine = rankFacts(factsFor(t.facet, found))
+  const context = period === 'week' ? weekMeaningLine(t.facet, ds) : f ? monthMeaningLine(t.facet, f) : null
+  const research = tag ? researchFor(t.facet, tag) : gap ? RESEARCH.memory : RESEARCH.variation
+  return { ds, f, lines: [context, ...mine.map((x) => factLine(x, NAMES))].filter((x): x is string => !!x), research, notes: ds.filter((d) => d.note).length }
+}
+
+/** The insight, large, in the trait's colour. In the product the model writes it; the lab shows a hand-written stand-in. */
+function InsightHero({ insight, fallback, based, colour }: { insight: Insight | undefined; fallback: string; based: string; colour: HSL | null }) {
   return (
-    <>
-      <H2>What to take from it</H2>
-      <Lead>{line1}</Lead>
-      <Research n={researchFor(t.facet, m ? m.a : null)} />
-    </>
+    <section style={{ marginTop: 20, padding: '24px 20px 20px', borderRadius: 20, background: colour ? tint(colour) : '#FFFFFF', border: colour ? 0 : `1px solid ${line}` }}>
+      <p style={{ ...type.display3, color: ink, margin: 0 }}>{insight?.headline ?? fallback}</p>
+      {insight && <p style={{ ...type.body, color: ink, margin: '12px 0 0' }}>{insight.body}</p>}
+      <p style={{ ...type.meta, margin: '14px 0 0' }}>{based}</p>
+      <p style={{ ...type.meta, margin: '2px 0 0', color: '#B4532A' }}>[LAB] Written by hand to show what the model writes.</p>
+    </section>
   )
 }
 
+/** What to carry into next week: one thing to notice, and (when allowed) one small thing to try. */
+function NextWeek({ insight }: { insight: Insight | undefined }) {
+  if (!insight) return null
+  return (
+    <section style={{ marginTop: 12, padding: '18px 20px', borderRadius: 20, background: '#FFFFFF', border: `1px solid ${line}` }}>
+      <h3 style={{ ...type.display4, color: ink, margin: 0 }}>For next week</h3>
+      <div style={{ display: 'grid', gridTemplateColumns: '64px 1fr', gap: '10px 12px', marginTop: 12 }}>
+        <span style={{ ...type.ui, color: soft }}>Notice</span><span style={{ ...type.body, color: ink }}>{insight.notice}</span>
+        {insight.suggestion && <><span style={{ ...type.ui, color: soft }}>Try</span><span style={{ ...type.body, color: ink }}>{insight.suggestion}</span></>}
+      </div>
+    </section>
+  )
+}
 
-function WeekTrait({ t }: { t: DemoTrait }) {
-  const ds = weekOf(t)
-  const meaning = weekMeaningLine(t.facet, ds)
+/** The other facts, smaller: each its own line. */
+function AlsoFacts({ lines, colour }: { lines: string[]; colour: HSL }) {
+  if (!lines.length) return null
+  return (
+    <section style={{ marginTop: 32 }}>
+      <h3 style={{ ...type.ui, color: soft, margin: 0 }}>What else stood out</h3>
+      <ul style={{ listStyle: 'none', margin: '10px 0 0', padding: 0, display: 'grid', gap: 12 }}>
+        {lines.map((l) => (
+          <li key={l} style={{ display: 'flex', gap: 10, alignItems: 'baseline' }}>
+            <span aria-hidden="true" style={{ width: 8, height: 8, borderRadius: 999, background: hslCss(colour), flexShrink: 0, transform: 'translateY(-1px)' }} />
+            <span style={{ ...type.body, color: ink }}>{l}</span>
+          </li>
+        ))}
+      </ul>
+    </section>
+  )
+}
+
+/** Everything the insight is based on, closed by default: the answers as in the check-in, where you were, the days at the ends. */
+function BasedOn({ t, ds, period, f }: { t: DemoTrait; ds: CheckDay[]; period: 'week' | 'month'; f: Finding | null }) {
+  const [open, setOpen] = useState(false)
+  const every = period === 'month' ? everyWeekLine(weeksOf(t), t.report) : null
+  return (
+    <section style={{ marginTop: 28, borderTop: `1px solid ${line}` }}>
+      <TextLink expanded={open} onClick={() => setOpen(!open)}>{open ? 'Hide what this is based on' : 'What this is based on'}</TextLink>
+      {open && (
+        <div>
+          <AnswerRows t={t} ds={ds} />
+          <Body>{whereLine(t.facet, ds, t.report, period)}{every ? ` ${every}` : ''}</Body>
+          {endsToTell(ds).map((p) => <Body key={p} quiet>{endDaysLine(t.facet, ds, p)}</Body>)}
+          {f && <SeeEveryDay t={t} f={f} ds={ds} />}
+        </div>
+      )}
+    </section>
+  )
+}
+
+function TraitReview({ t, period }: { t: DemoTrait; period: 'week' | 'month' }) {
+  const { ds, f, lines, research, notes } = factsOf(t, period)
+  const insight = SAMPLE[`${period}:${t.facet}`]
+  const based = `Based on ${ds.length} check-ins${notes ? ` and ${notes} of your notes` : ''}${period === 'week' ? ', and the weeks before' : ''}.`
   return (
     <>
       <h2 style={{ ...type.traitWord, color: ink, margin: '20px 0 0', textAlign: 'center' }}>{t.name}</h2>
-      <H2>Where you were</H2>
-      <AnswerRows t={t} ds={ds} />
-      <Lead>{whereLine(t.facet, ds, t.report)}</Lead>
-      <H2>What went with it</H2>
-      {endsToTell(ds).map((p) => <Body key={p}>{endDaysLine(t.facet, ds, p)}</Body>)}
-      {meaning && <Lead>{meaning}</Lead>}
+      <InsightHero insight={insight} fallback={lines[0] ?? whereLine(t.facet, ds, t.report, period) ?? ''} based={based} colour={colourOf(t.facet)} />
+      {period === 'week' ? <NextWeek insight={insight} /> : <NextWeek insight={insight && { ...insight, suggestion: '' }} />}
+      <AlsoFacts lines={lines.slice(0, 3)} colour={colourOf(t.facet)} />
+      <Research n={research} />
+      {daysWithoutWhy(ds).length > 0 && <h3 style={{ ...type.ui, color: soft, margin: '32px 0 0' }}>Help your next review</h3>}
       <WhyPrompts t={t} ds={ds} />
-      <TakeAway t={t} ds={ds} period="week" />
-      <div style={{ marginTop: 12 }}><NoticeQuestion /></div>
+      <BasedOn t={t} ds={ds} period={period} f={f} />
+      {period === 'week' ? <div style={{ marginTop: 12 }}><NoticeQuestion /></div> : (
+        <>
+          {f && <div style={{ marginTop: 8 }}><YourRead /></div>}
+          <TryCard t={t} f={f} />
+          <KeepCard t={t} />
+        </>
+      )}
     </>
   )
 }
+
+const WeekTrait = ({ t }: { t: DemoTrait }) => <TraitReview t={t} period="week" />
 
 /** Try this for a week: one approved option first, others as alternatives; adding puts a daily yes/no in this trait's check-in. */
 function TryCard({ t, f }: { t: DemoTrait; f: Finding | null }) {
@@ -361,32 +439,7 @@ function KeepCard({ t }: { t: DemoTrait }) {
   )
 }
 
-function MonthTrait({ t }: { t: DemoTrait }) {
-  const ds = monthOf(t)
-  const f = headline(detectFindings(ds)).headline
-  const every = everyWeekLine(weeksOf(t), t.report)
-  const backed = f ? backedUpLine(f, t.facet === ACTIVITY.facet ? NOTICED : []) : null
-  return (
-    <>
-      <h2 style={{ ...type.traitWord, color: ink, margin: '20px 0 0', textAlign: 'center' }}>{t.name}</h2>
-      <H2>Where you were</H2>
-      <AnswerRows t={t} ds={ds} />
-      <Lead>{whereLine(t.facet, ds, t.report, 'month')}{every ? ` ${every}` : ''}</Lead>
-      {f && (
-        <>
-          <H2>What brings it out</H2>
-          <Lead>{monthMeaningLine(t.facet, f)}</Lead>
-          {backed && <Body>{backed}</Body>}
-          <SeeEveryDay t={t} f={f} ds={ds} />
-        </>
-      )}
-      <TakeAway t={t} ds={ds} period="month" f={f} />
-      {f && <YourRead />}
-      <TryCard t={t} f={f} />
-      <KeepCard t={t} />
-    </>
-  )
-}
+const MonthTrait = ({ t }: { t: DemoTrait }) => <TraitReview t={t} period="month" />
 
 // ── The check-in with an experiment running ───────────────────────────────────
 
