@@ -341,7 +341,7 @@ function IntroScreen({ onStart }: { onStart: () => void }) {
       <div style={{ maxWidth: 480, margin: '0 auto', display: 'flex', flexDirection: 'column', gap: 40 }}>
 
         <div style={{ textAlign: 'center', ...f(0) }}>
-          <span style={{ fontFamily: serif, fontSize: 14, fontWeight: 600, color: gray }}>known</span>
+          <span style={{ fontFamily: serif, fontSize: 14, fontWeight: 600, color: gray }}>Bearing</span>
         </div>
 
         <div style={{ ...f(300) }}>
