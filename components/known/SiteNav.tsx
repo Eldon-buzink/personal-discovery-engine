@@ -59,7 +59,7 @@ function readSessionInfo(): { ctaState: CtaState; traitCount: number } {
 const CTA_MAP: Record<CtaState, { label: string; href: string | null }> = {
   start:    { label: 'Start the assessment',     href: '/onboarding' },
   continue: { label: 'Continue your assessment', href: '/assessment' },
-  unlock:   { label: 'Unlock your branches',     href: null          },
+  unlock:   { label: 'Unlock the full picture',  href: null          },
   report:   { label: 'View your report',         href: '/report'     },
 }
 

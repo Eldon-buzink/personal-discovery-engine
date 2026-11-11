@@ -468,7 +468,7 @@ function LockScreen({
             className="w-full rounded-[10px] py-4 px-5 text-center"
             style={{ background: '#262420' }}
           >
-            <span className="font-sans text-[15px] font-medium text-cream">Unlock full access</span>
+            <span className="font-sans text-[15px] font-medium text-cream">Unlock the full picture</span>
           </button>
 
           <button
