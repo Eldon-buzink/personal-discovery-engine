@@ -1,5 +1,6 @@
 'use client'
 
+import BranchIntro from '@/components/known/BranchIntro'
 import { CSSProperties, useEffect, useRef, useState } from 'react'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
@@ -368,47 +369,13 @@ export default function WorkingStylePage() {
 
 function IntroScreen({ onStart }: { onStart: () => void }) {
   return (
-    <main style={{ background: cream, minHeight: '100vh', padding: '64px 24px' }}>
-      <div style={{ maxWidth: 480, margin: '0 auto', display: 'flex', flexDirection: 'column', gap: 40 }}>
-
-        <div style={{ textAlign: 'center', ...f(0) }}>
-          <span style={{ fontFamily: serif, fontSize: 14, fontWeight: 600, color: gray }}>Bearing</span>
-        </div>
-
-        <div style={{ ...f(300) }}>
-          <p style={{ fontFamily: sans, fontSize: 11, letterSpacing: '0.08em', textTransform: 'uppercase', color: gray, fontWeight: 600, textAlign: 'center', marginBottom: 14 }}>
-            How you actually work
-          </p>
-          <p style={{ fontFamily: serif, fontStyle: 'italic', fontSize: 20, fontWeight: 500, lineHeight: 1.5, textAlign: 'center', color: charcoal }}>
-            Not how you&apos;d describe it in an interview. How it actually is.
-          </p>
-        </div>
-
-        <div style={{ ...f(600) }}>
-          <p style={{ fontFamily: sans, fontSize: 15, lineHeight: 1.7, color: charcoalSoft, textAlign: 'center', maxWidth: 400, margin: '0 auto' }}>
-            You&apos;ll see where you sit on three axes — structured vs flexible, independent vs collaborative, direct vs diplomatic — and what that combination means in practice.
-          </p>
-        </div>
-
-        <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 12, paddingBottom: 16, ...f(900) }}>
-          <button
-            onClick={onStart}
-            style={{
-              width: '100%', background: charcoal, color: cream,
-              fontFamily: serif, fontSize: 18, textAlign: 'center',
-              padding: '16px 24px', borderRadius: 9999, border: 'none',
-              cursor: 'pointer',
-            }}
-          >
-            Start this section
-          </button>
-          <p style={{ fontFamily: sans, fontSize: 13, color: gray }}>
-            Around 21 questions
-          </p>
-        </div>
-
-      </div>
-    </main>
+    <BranchIntro
+      section="How you actually work"
+      lead="How you work on an ordinary day, when nobody is watching."
+      body="You'll see where you sit on three scales: planned or flexible, on your own or with others, direct or tactful. And what that mix means in practice."
+      questions={21}
+      onStart={onStart}
+    />
   )
 }
 

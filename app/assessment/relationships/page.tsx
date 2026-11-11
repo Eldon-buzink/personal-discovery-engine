@@ -1,5 +1,6 @@
 'use client'
 
+import BranchIntro from '@/components/known/BranchIntro'
 import { CSSProperties, useEffect, useRef, useState } from 'react'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
@@ -355,47 +356,13 @@ export default function RelationshipsPage() {
 
 function IntroScreen({ onStart }: { onStart: () => void }) {
   return (
-    <main style={{ background: cream, minHeight: '100vh', padding: '64px 24px' }}>
-      <div style={{ maxWidth: 480, margin: '0 auto', display: 'flex', flexDirection: 'column', gap: 40 }}>
-
-        <div style={{ textAlign: 'center', ...f(0) }}>
-          <span style={{ fontFamily: serif, fontSize: 14, fontWeight: 600, color: gray }}>Bearing</span>
-        </div>
-
-        <div style={{ ...f(300) }}>
-          <p style={{ fontFamily: sans, fontSize: 11, letterSpacing: '0.08em', textTransform: 'uppercase', color: gray, fontWeight: 600, textAlign: 'center', marginBottom: 14 }}>
-            How you connect with people
-          </p>
-          <p style={{ fontFamily: serif, fontStyle: 'italic', fontSize: 20, fontWeight: 500, lineHeight: 1.5, textAlign: 'center', color: charcoal }}>
-            Not whether you&apos;re an introvert or extrovert. Something more specific than that.
-          </p>
-        </div>
-
-        <div style={{ ...f(600) }}>
-          <p style={{ fontFamily: sans, fontSize: 15, lineHeight: 1.7, color: charcoalSoft, textAlign: 'center', maxWidth: 400, margin: '0 auto' }}>
-            You&apos;ll see your attachment pattern — how close you let people get, how you respond when that&apos;s tested, and what that means for the relationships that matter most.
-          </p>
-        </div>
-
-        <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 12, paddingBottom: 16, ...f(900) }}>
-          <button
-            onClick={onStart}
-            style={{
-              width: '100%', background: charcoal, color: cream,
-              fontFamily: serif, fontSize: 18, textAlign: 'center',
-              padding: '16px 24px', borderRadius: 9999, border: 'none',
-              cursor: 'pointer',
-            }}
-          >
-            Start this section
-          </button>
-          <p style={{ fontFamily: sans, fontSize: 13, color: gray }}>
-            Around 15 questions
-          </p>
-        </div>
-
-      </div>
-    </main>
+    <BranchIntro
+      section="How you connect with people"
+      lead="How close you let people get, and what happens when that closeness is tested."
+      body="You'll see your pattern in close relationships and what it means for the people who matter most to you."
+      questions={15}
+      onStart={onStart}
+    />
   )
 }
 
