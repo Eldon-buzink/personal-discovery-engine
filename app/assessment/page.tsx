@@ -205,7 +205,6 @@ function FindingPatternLoader() {
     <div style={{ textAlign: 'center', paddingTop: 32 }}>
       <p style={{
         fontFamily: 'var(--font-display)',
-        fontStyle: 'italic',
         fontSize: 18,
         color: '#56534D',
         margin: '0 0 14px',
@@ -231,13 +230,13 @@ function FindingPatternLoader() {
 function PatternDetectedScreen({
   record,
   isFirst,
-  revealedCount,
   onKeepGoing,
   onReport,
 }: {
   record: CompletedFacetRecord
   isFirst: boolean
-  revealedCount: number
+  /** Shown in the top bar; kept for callers. */
+  revealedCount?: number
   onKeepGoing: () => void
   onReport: () => void
 }) {
@@ -255,25 +254,9 @@ function PatternDetectedScreen({
     <div className="min-h-[90vh] bg-cream flex flex-col items-center justify-center px-6 py-12">
       <div className="flex flex-col items-center w-full max-w-[380px]">
 
-        <p
-          className="font-sans text-[12px] text-muted mb-2"
-          style={{ ...f(0), letterSpacing: '0.04em' }}
-        >
-          {answeredCount} responses · pattern identified
-        </p>
-
-        <p
-          className="font-sans text-[11.5px] text-muted mb-2"
-          style={{ ...f(100), letterSpacing: '0.02em' }}
-        >
-          {revealedCount} of {REVEAL_CAP} traits discovered
-        </p>
-
-        <p
-          className="font-sans text-[12px] uppercase font-semibold text-muted"
-          style={{ ...f(200), letterSpacing: '0.08em', marginBottom: 24 }}
-        >
-          {isFirst ? 'Your first pattern' : 'Another pattern'}
+        {/* One meta line. The count of traits found is already in the top bar. */}
+        <p className="font-sans text-[13px] text-muted" style={{ ...f(0), marginBottom: 24 }}>
+          {isFirst ? 'Your first pattern' : 'Another pattern'} · {answeredCount} answers
         </p>
 
         {/* Blob — fixed 280px container prevents layout shift */}
@@ -310,7 +293,8 @@ function PatternDetectedScreen({
         </div>
 
         {/* Loading vs loaded content — min-height reserves space so blob doesn't jump */}
-        <div style={{ width: '100%', minHeight: 420 }}>
+        {/* Space is held only while the card is being written; once it's in, the buttons follow the text. */}
+        <div style={{ width: '100%', minHeight: isLoading ? 420 : undefined }}>
           {isLoading ? (
             <FindingPatternLoader />
           ) : content === null ? (
@@ -321,7 +305,7 @@ function PatternDetectedScreen({
             <>
               {/* Quote */}
               <p
-                className="font-serif italic text-[18px] leading-[1.55] text-charcoal-soft text-center mt-8"
+                className="font-serif text-[18px] leading-[1.55] text-charcoal-soft text-center mt-8"
                 style={f(0)}
               >
                 {content!.trait_quote}
@@ -377,7 +361,7 @@ function PatternDetectedScreen({
                 See what we found
               </span>
               <span className="font-sans text-[12px] text-muted mt-1">
-                Go to your report now — you can always come back
+                Go to your report now. You can always come back.
               </span>
             </button>
           </div>
