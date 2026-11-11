@@ -657,7 +657,7 @@ export default function ReportPage() {
   const cta = reportCta({
     isSample: false,
     isPaid,
-    revealed: ring1Entries.length,
+    revealed: facets.length,
     ring1Complete,
     branchInProgress: branchInProgress && !completedBranches.includes(branchInProgress) ? branchInProgress : null,
     suggestion: ctaRanked[0] ?? null,
@@ -666,7 +666,7 @@ export default function ReportPage() {
   })
   const ctaText = ctaCopy(cta, {
     answered: totalAnswered,
-    revealed: ring1Entries.length,
+    revealed: facets.length,
     suggestionWords: ctaSuggestionFacets.map((f) => ring1Entries.find((e) => e.facet === f)?.traitWord).filter((w): w is string => !!w).slice(0, 2),
   })
   const practiceHref = REPORT_PAID_V2 && isPaid && isAuthenticated ? manageHref(practicePicks, mostPronounced(paidTraits).map((t) => t.facet)) : '/practice'
