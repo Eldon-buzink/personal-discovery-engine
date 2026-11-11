@@ -132,12 +132,16 @@ export interface PaywallModalProps {
 export const POST_AUTH_REOPEN_KEY = 'known_post_auth_reopen_paywall'
 export const POST_AUTH_PATH_KEY = 'known_post_auth_path'
 
-const USP_ITEMS = [
-  "See how your patterns actually play out — in how you connect, work, and decide what's next",
-  'Five more branches, each grounded in a different part of your life, added to the same report',
-  'Concrete things worth trying, not just things about yourself',
-  'One payment. Yours for as long as you want it.',
+// What the full report adds. Also shown on the assessment's free-limit screen,
+// so that screen can go straight to payment without repeating it here.
+export const PAYWALL_ITEMS = [
+  'See how your traits show up in real life: with people, at work and in the choices you make',
+  "All 30 traits, plus five new parts of your life: your surroundings, how you connect, your energy, how you work and where you're headed",
+  'Things you can try, not just things to read about yourself',
+  'One payment. Yours to keep.',
 ]
+export const PAYWALL_PRICE = '€49'
+export const PAYWALL_PRICE_NOTE = 'one payment, not a subscription'
 
 export default function PaywallModal({ isOpen, onClose, isAuthenticated, userId, traitCount, onPaymentConfirmed, initialView, resumeSessionId }: PaywallModalProps) {
   const traitWord = traitCount === 1 ? 'pattern' : 'patterns'
@@ -335,15 +339,12 @@ export default function PaywallModal({ isOpen, onClose, isAuthenticated, userId,
       >
         {view === 'payment' && (
           <>
-            <p className="font-sans font-semibold uppercase text-muted text-center" style={{ fontSize: 11, letterSpacing: '0.07em', marginBottom: 10 }}>
-              Unlock your full report
-            </p>
             <p className="font-serif font-medium text-charcoal text-center" style={{ fontSize: 22, lineHeight: 1.3, marginBottom: 20 }}>
               You&apos;ve found {traitCount} {traitWord}. There&apos;s more underneath.
             </p>
 
             <ul style={{ listStyle: 'none', margin: '0 0 22px', padding: 0, display: 'flex', flexDirection: 'column', gap: 12 }}>
-              {USP_ITEMS.map((item, i) => (
+              {PAYWALL_ITEMS.map((item, i) => (
                 <li key={i} style={{ display: 'flex', alignItems: 'flex-start', gap: 10 }}>
                   <span style={{
                     flexShrink: 0, width: 20, height: 20, borderRadius: '50%',
@@ -364,8 +365,8 @@ export default function PaywallModal({ isOpen, onClose, isAuthenticated, userId,
             </ul>
 
             <div className="flex items-baseline justify-center gap-2" style={{ marginBottom: 22 }}>
-              <span className="font-serif text-charcoal" style={{ fontSize: 30, fontStyle: 'italic' }}>€49</span>
-              <span className="font-sans text-muted" style={{ fontSize: 12.5 }}>one payment, not a subscription</span>
+              <span className="font-serif text-charcoal" style={{ fontSize: 30 }}>{PAYWALL_PRICE}</span>
+              <span className="font-sans text-muted" style={{ fontSize: 13 }}>{PAYWALL_PRICE_NOTE}</span>
             </div>
 
             <button
@@ -383,7 +384,7 @@ export default function PaywallModal({ isOpen, onClose, isAuthenticated, userId,
 
         {view === 'login' && (
           <>
-            <p className="font-sans font-semibold uppercase text-muted text-center" style={{ fontSize: 11, letterSpacing: '0.07em', marginBottom: 10 }}>
+            <p className="font-sans text-muted text-center" style={{ fontSize: 13, marginBottom: 10 }}>
               {isReturning ? 'Welcome back' : 'One more step'}
             </p>
             <p className="font-serif font-medium text-charcoal text-center" style={{ fontSize: 22, lineHeight: 1.3, marginBottom: 12 }}>
@@ -502,7 +503,7 @@ export default function PaywallModal({ isOpen, onClose, isAuthenticated, userId,
                   Payment confirmed
                 </p>
                 <p className="font-sans text-charcoal-soft text-center" style={{ fontSize: 14, lineHeight: 1.6, marginBottom: 24 }}>
-                  Your payment went through, but unlocking your report is taking longer than expected. Give it a moment and refresh the page — if it still hasn&apos;t unlocked, get in touch and we&apos;ll sort it out.
+                  Your payment went through, but unlocking your report is taking longer than expected. Give it a moment and refresh the page. If it still hasn&apos;t unlocked, get in touch and we&apos;ll sort it out.
                 </p>
                 <button onClick={onClose} className="font-sans text-muted underline text-center w-full" style={{ fontSize: 12.5 }}>
                   Close
@@ -515,7 +516,7 @@ export default function PaywallModal({ isOpen, onClose, isAuthenticated, userId,
                   Payment didn&apos;t go through
                 </p>
                 <p className="font-sans text-charcoal-soft text-center" style={{ fontSize: 14, lineHeight: 1.6, marginBottom: 24 }}>
-                  Your bank didn&apos;t complete the payment. Nothing was charged — you can try again whenever you&apos;re ready.
+                  Your bank didn&apos;t complete the payment. Nothing was charged. You can try again whenever you&apos;re ready.
                 </p>
                 <button
                   onClick={() => { setPaymentState('idle'); setView('payment') }}
