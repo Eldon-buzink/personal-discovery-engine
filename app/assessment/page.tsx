@@ -1,5 +1,6 @@
 'use client'
 
+import { useDevTools } from '@/lib/dev/useDevTools'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import type { CSSProperties } from 'react'
@@ -489,10 +490,7 @@ export default function AssessmentPage() {
   const [viewingPattern, setViewingPattern] = useState(false)
   // Dev shortcuts (bottom right): development builds only, and only with ?dev=1 in the URL,
   // so they stay out of the way when reviewing the design locally.
-  const [showDevTools, setShowDevTools] = useState(false)
-  useEffect(() => {
-    if (process.env.NODE_ENV === 'development' && new URLSearchParams(window.location.search).get('dev') === '1') setShowDevTools(true)
-  }, [])
+  const showDevTools = useDevTools()
 
   // All completed facets (first + subsequent), in reveal order
   const [completedFacets, setCompletedFacets] = useState<CompletedFacetRecord[]>([])

@@ -1,5 +1,6 @@
 'use client'
 
+import { useDevTools } from '@/lib/dev/useDevTools'
 import BranchIntro from '@/components/known/BranchIntro'
 import { CSSProperties, useEffect, useRef, useState } from 'react'
 import Link from 'next/link'
@@ -158,6 +159,7 @@ function TopBar({ answeredCount }: { answeredCount: number }) {
 type Screen = 'intro' | 'questions' | 'pattern'
 
 export default function WorkingStylePage() {
+  const devTools = useDevTools()
   const router = useRouter()
   const [screen, setScreen]         = useState<Screen>('intro')
   const [currentQ, setCurrentQ]     = useState(0)
@@ -308,7 +310,7 @@ export default function WorkingStylePage() {
     }
   }
 
-  const devSkips = process.env.NODE_ENV === 'development' ? (
+  const devSkips = devTools ? (
     <div className="fixed bottom-4 right-4 flex flex-col items-end gap-2">
       <button onClick={() => handleDevStage(0)} className="font-sans text-[11px] text-muted/60 hover:text-muted underline">
         Dev: axis 1 reveal (structure)
