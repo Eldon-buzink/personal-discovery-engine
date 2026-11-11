@@ -902,7 +902,8 @@ export default function ReportPage() {
 
           {/* ── Branch 1: Who you are (always first) ─────────── */}
           <section ref={firstSectionRef} style={{ textAlign: 'center' }}>
-            {isUnlocked && (
+            {/* The paid design's Showing menu already names the section, so the label is left out there. */}
+            {isUnlocked && !(REPORT_PAID_V2 && isPaid) && (
               <p style={{ ...type.meta, marginBottom: 6, textAlign: 'center' }}>
               Who you are
             </p>

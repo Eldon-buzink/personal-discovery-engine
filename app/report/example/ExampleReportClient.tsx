@@ -121,7 +121,7 @@ export default function ExampleReportClient() {
 
           {/* ── Who you are ──────────────────────────────── */}
           <section ref={firstSectionRef} style={{ textAlign: 'center' }}>
-            <p style={{ ...type.meta, marginBottom: 6, textAlign: 'center' }}>Who you are</p>
+            {!REPORT_PAID_V2 && <p style={{ ...type.meta, marginBottom: 6, textAlign: 'center' }}>Who you are</p>}
             {REPORT_PAID_V2 ? (
               <PaidFirstSection
                 traits={paidTraits}
