@@ -317,7 +317,7 @@ const PF_CSS = `
   .pf{text-align:center;}
   .pf-col{max-width:520px;margin:0 auto;}
   .pf-control{max-width:760px;margin:0 auto 4px;}
-  .pf-backrow{height:52px;display:flex;align-items:center;justify-content:center;}
+  .pf-backrow{height:68px;display:flex;align-items:center;justify-content:center;}
   .pf-under{max-width:520px;margin:20px auto 0;}
   .pf-text{max-width:480px;margin:0 auto;}
   .pf button:focus-visible,.pf a:focus-visible{outline:2px solid #D85A30;outline-offset:2px;}
