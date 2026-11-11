@@ -495,6 +495,12 @@ export default function AssessmentPage() {
 
   // First-pattern full-screen reveal
   const [viewingPattern, setViewingPattern] = useState(false)
+  // Dev shortcuts (bottom right): development builds only, and only with ?dev=1 in the URL,
+  // so they stay out of the way when reviewing the design locally.
+  const [showDevTools, setShowDevTools] = useState(false)
+  useEffect(() => {
+    if (process.env.NODE_ENV === 'development' && new URLSearchParams(window.location.search).get('dev') === '1') setShowDevTools(true)
+  }, [])
 
   // All completed facets (first + subsequent), in reveal order
   const [completedFacets, setCompletedFacets] = useState<CompletedFacetRecord[]>([])
@@ -1117,7 +1123,7 @@ export default function AssessmentPage() {
         />
       )}
 
-      {process.env.NODE_ENV === 'development' && !viewingPattern && !allDone && (
+      {showDevTools && !viewingPattern && !allDone && (
         <div className="fixed bottom-4 right-4 flex flex-col items-end gap-2">
           <button onClick={handleDevFullSession} className="font-sans text-[11px] text-muted/60 hover:text-muted underline">
             Dev: full session → report
