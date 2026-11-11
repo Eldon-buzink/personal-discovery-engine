@@ -158,8 +158,9 @@ export function DotScale({
 
       {/* Labels */}
       <div className="flex justify-between w-full">
-        <span className="font-sans text-[11px] text-muted">{labels[0]}</span>
-        <span className="font-sans text-[11px] text-muted">{labels[1]}</span>
+        {/* Phones: labels start and end at the edges. Wider screens: each label is centred under its end dot (w-5 = the dot's width; the text overflows evenly both sides). */}
+        <span className="font-sans text-[11px] text-muted sm:w-5 sm:flex sm:justify-center sm:whitespace-nowrap">{labels[0]}</span>
+        <span className="font-sans text-[11px] text-muted sm:w-5 sm:flex sm:justify-center sm:whitespace-nowrap">{labels[1]}</span>
       </div>
     </div>
   )
