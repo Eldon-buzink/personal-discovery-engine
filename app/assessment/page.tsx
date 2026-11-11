@@ -9,7 +9,7 @@ import AuthModal from '@/components/known/AuthModal'
 import { saveSignedInProgress } from '@/app/actions/anonymousSession'
 import { answersToNextTrait } from '@/lib/known/savedProgress'
 import { SAVED_PROGRESS_KEY, scheduleProgressAutosave } from '@/lib/known/progressAutosave'
-import PaywallModal, { POST_AUTH_REOPEN_KEY } from '@/components/known/PaywallModal'
+import PaywallModal, { PAYWALL_ITEMS, PAYWALL_PRICE, PAYWALL_PRICE_NOTE, POST_AUTH_REOPEN_KEY } from '@/components/known/PaywallModal'
 import PatternToast from '@/components/known/PatternToast'
 import QuestionCard from '@/components/known/QuestionCard'
 import { RING1_QUESTIONS, FACET_QUESTIONS, QUESTION_BY_ID } from '@/lib/known/ring1-questions'
@@ -424,27 +424,35 @@ function LockScreen({
   return (
     <div className="min-h-[90vh] bg-cream flex flex-col items-center justify-center px-6 py-12">
       <div className="flex flex-col items-center w-full max-w-[380px]">
-        <p
-          className="font-sans text-[11.5px] text-muted mb-2"
-          style={{ ...f(0), letterSpacing: '0.02em' }}
-        >
-          {revealedCount} of {REVEAL_CAP} traits discovered
-        </p>
-
+        {/* What the full report adds and its price, the same as the paywall, so
+            the button can go straight to paying. The trait count is in the top bar. */}
         <p
           className="font-serif text-charcoal text-center"
-          style={{ ...f(150), fontSize: 22, lineHeight: 1.35, margin: '8px 0 14px' }}
+          style={{ ...f(0), fontSize: 24, lineHeight: 1.3, margin: '0 0 10px' }}
         >
-          That&apos;s the free preview — five real patterns, five real signals.
+          Your {revealedCount === REVEAL_CAP ? 'five' : revealedCount} free traits are in.
         </p>
 
         <p
           className="font-sans text-charcoal-soft text-center"
-          style={{ ...f(300), fontSize: 13.5, lineHeight: 1.6, marginBottom: 32 }}
+          style={{ ...f(150), fontSize: 15, lineHeight: 1.6, margin: '0 0 20px' }}
         >
-          Your report is ready to view with what&apos;s here. Unlocking gets you the rest of
-          Ring 1, plus every branch — where you thrive, how you connect, what fuels you, and more.
+          Your report is ready with these. The full picture adds:
         </p>
+
+        <ul style={{ ...f(300), listStyle: 'none', margin: '0 0 22px', padding: 0, display: 'flex', flexDirection: 'column', gap: 12, width: '100%' }}>
+          {PAYWALL_ITEMS.map((item) => (
+            <li key={item} style={{ display: 'flex', alignItems: 'flex-start', gap: 10 }}>
+              <span aria-hidden="true" style={{ flexShrink: 0, width: 6, height: 6, borderRadius: '50%', background: '#8C8A83', marginTop: 9 }} />
+              <span className="font-sans text-charcoal-soft" style={{ fontSize: 14, lineHeight: 1.55 }}>{item}</span>
+            </li>
+          ))}
+        </ul>
+
+        <div className="flex items-baseline justify-center gap-2" style={{ ...f(400), marginBottom: 22 }}>
+          <span className="font-serif text-charcoal" style={{ fontSize: 30 }}>{PAYWALL_PRICE}</span>
+          <span className="font-sans text-muted" style={{ fontSize: 13 }}>{PAYWALL_PRICE_NOTE}</span>
+        </div>
 
         <div className="flex flex-col gap-3 w-full" style={f(450)}>
           <button
@@ -508,7 +516,7 @@ export default function AssessmentPage() {
   const [isAuthenticated, setIsAuthenticated] = useState(false)
   const [userId, setUserId] = useState<string | null>(null)
   const [paywallOpen, setPaywallOpen] = useState(false)
-  const [paywallInitialView, setPaywallInitialView] = useState<'payment' | 'checkout'>('payment')
+  const [paywallInitialView, setPaywallInitialView] = useState<'payment' | 'checkout' | 'pay'>('payment')
   // Set from ?session_id= when the page loads back from a Stripe redirect
   // (iDEAL/Bancontact bank auth) — see PaywallModal's resumeSessionId doc
   // comment. Checked in the same effect/tick as userId below, not a separate
@@ -823,6 +831,8 @@ export default function AssessmentPage() {
   // Every post-cap unlock action opens the same PaywallModal — it decides
   // internally (from isAuthenticated) whether to show its login step first.
   function handleUnlockClick() {
+    // The free-limit screen already shows what you get and the price, so go straight to paying.
+    setPaywallInitialView('pay')
     setPaywallOpen(true)
   }
 

@@ -115,7 +115,10 @@ export interface PaywallModalProps {
   // Lets a parent reopen straight into checkout — used when the user just
   // came back from the login-step magic link specifically to pay, so they
   // land on the card form instead of the pricing view they already saw.
-  initialView?: 'payment' | 'checkout'
+  // 'pay' skips the pricing view for a screen that already showed it (the
+  // assessment's free-limit screen): checkout when signed in, else the
+  // account step, whose Back then closes the modal.
+  initialView?: 'payment' | 'checkout' | 'pay'
   // Set when the parent detects a Stripe redirect-return (?session_id= in
   // the URL) — a customer coming back from authenticating an iDEAL/
   // Bancontact payment with their bank, not from the checkout form itself.
@@ -171,7 +174,7 @@ export default function PaywallModal({ isOpen, onClose, isAuthenticated, userId,
         setView('checkout')
         confirmPayment(resumeSessionId)
       } else {
-        setView(initialView ?? 'payment')
+        setView(initialView === 'pay' ? (effectiveIsAuthenticated ? 'checkout' : 'login') : initialView ?? 'payment')
         setPaymentState('idle')
       }
     }
@@ -427,7 +430,7 @@ export default function PaywallModal({ isOpen, onClose, isAuthenticated, userId,
               {isReturning ? 'New here? Create an account instead' : 'Already have an account? Sign in'}
             </button>
             <div className="w-full h-px bg-line" style={{ marginBottom: 16 }} />
-            <button onClick={() => setView('payment')} className="font-sans text-muted underline text-center w-full" style={{ fontSize: 12.5 }}>
+            <button onClick={() => (initialView === 'pay' ? onClose() : setView('payment'))} className="font-sans text-muted underline text-center w-full" style={{ fontSize: 12.5 }}>
               Back
             </button>
           </>
