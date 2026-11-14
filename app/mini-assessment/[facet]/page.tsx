@@ -4,6 +4,7 @@ import { useEffect, useState } from 'react'
 import type { CSSProperties } from 'react'
 import { useRouter, notFound } from 'next/navigation'
 import QuestionCard from '@/components/known/QuestionCard'
+import { type } from '@/lib/design/type'
 import { createClient } from '@/lib/supabase/client'
 import { fetchIsPaid } from '@/lib/known/paywall'
 import {
@@ -128,8 +129,8 @@ export default function MiniAssessmentQuizPage({ params }: { params: { facet: st
   return (
     <>
       <div className="fixed top-6 left-1/2 -translate-x-1/2 z-10">
-        <span className="font-sans text-[11px] uppercase tracking-wide text-muted">
-          {displayLabel} · quick check
+        <span className="font-sans text-meta text-muted">
+          {displayLabel} quick check
         </span>
       </div>
       {isSubmitting ? (
@@ -150,12 +151,9 @@ export default function MiniAssessmentQuizPage({ params }: { params: { facet: st
   )
 }
 
-// Short "before you begin" interstitial, modeled on the full assessment's
-// /onboarding screen (app/onboarding/OnboardingClient.tsx) but scaled down
-// to match a 6-question, ~2-minute mini-assessment — a single screen, no
-// trust-building essay, since there's much less to set expectations for.
-// Same staggered fade-in + fade-out-on-start transition as that screen,
-// just a shorter choreography (3 beats instead of 5).
+// Short "before you begin" screen. Same layout and type as the full
+// assessment's /onboarding (app/onboarding/OnboardingClient.tsx), scaled
+// down for a 6-statement, 2-minute check: no list, one line of guidance.
 function MiniOnboarding({
   displayLabel,
   questionCount,
@@ -169,54 +167,45 @@ function MiniOnboarding({
 
   function handleStart() {
     setExiting(true)
-    setTimeout(onStart, 280)
+    setTimeout(onStart, 200)
   }
 
-  function fade(delayMs: number): CSSProperties {
-    return { animation: 'fadeIn 0.6s ease both', animationDelay: `${delayMs}ms` }
-  }
+  const enter = (delayMs: number): CSSProperties => ({ animation: 'fadeIn var(--dur-enter) var(--ease) both', animationDelay: `${delayMs}ms` })
 
   return (
-    <div
-      className="min-h-screen bg-cream flex flex-col items-center justify-center px-6 py-12"
+    <main
       style={{
-        transition: 'opacity 0.28s ease, transform 0.28s ease',
+        background: '#F7F4ED',
+        minHeight: '100vh',
+        padding: '64px 24px',
+        transition: 'opacity var(--dur-ui) var(--ease), transform var(--dur-ui) var(--ease)',
         opacity: exiting ? 0 : 1,
-        transform: exiting ? 'translateY(-14px)' : 'none',
+        transform: exiting ? 'translateY(-12px)' : 'none',
       }}
     >
-      <div className="w-full max-w-md flex flex-col items-center text-center">
-        <span className="font-sans text-[11px] uppercase tracking-wide text-muted" style={{ ...fade(0), marginBottom: 20 }}>
-          {displayLabel} · quick check
-        </span>
-
-        <h1
-          className="font-serif text-[24px] font-medium leading-[1.4] text-charcoal"
-          style={{ ...fade(200), marginBottom: 16 }}
-        >
+      <div style={{ maxWidth: 480, margin: '0 auto', display: 'flex', flexDirection: 'column', alignItems: 'center', textAlign: 'center' }}>
+        <span style={{ ...enter(0), fontFamily: 'var(--font-display)', fontSize: 15, color: '#8C8A83' }}>Bearing</span>
+        <h1 style={{ ...type.display2, ...enter(100), color: '#262420', margin: '40px 0 14px', textWrap: 'balance' } as CSSProperties}>
           There&apos;s no wrong answer here.
         </h1>
-
-        <p className="font-sans text-[15px] leading-[1.65] text-charcoal-soft" style={{ ...fade(400), marginBottom: 32 }}>
-          Rate each statement as it actually is for you right now, not how you wish it were. Go with your first
-          instinct.
+        <p style={{ ...type.display4, ...enter(200), color: '#56534D', margin: '0 0 20px', maxWidth: 420 }}>
+          A quick check on {displayLabel.toLowerCase()}: {questionCount} short statements.
         </p>
-
-        <div style={fade(600)} className="w-full flex flex-col items-center">
+        <p style={{ ...type.body, ...enter(300), color: '#56534D', margin: '0 0 36px', maxWidth: 420 }}>
+          Rate each one as it is for you right now. Go with your first instinct.
+        </p>
+        <div style={{ ...enter(400), width: '100%', display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 12 }}>
           <button
+            type="button"
             onClick={handleStart}
-            className="w-full bg-charcoal text-cream font-sans font-medium text-[15px] rounded-full"
-            style={{ padding: '14px 24px', marginBottom: 14 }}
+            style={{ ...type.ui, fontSize: 15, width: '100%', background: '#262420', color: '#F7F4ED', padding: '16px 24px', borderRadius: 9999, border: 'none', cursor: 'pointer' }}
           >
             Start
           </button>
-
-          <span className="font-sans text-[12.5px] text-muted">
-            {questionCount} statements · about 2 minutes
-          </span>
+          <p style={{ ...type.meta, margin: 0 }}>About 2 minutes</p>
         </div>
       </div>
-    </div>
+    </main>
   )
 }
 
@@ -233,7 +222,7 @@ function FindingResultLoader() {
   return (
     <div className="min-h-screen bg-cream flex flex-col items-center justify-center px-6">
       <p
-        className="font-serif italic text-center"
+        className="font-serif text-center"
         style={{ fontSize: 19, color: '#56534D', lineHeight: 1.55, marginBottom: 10 }}
       >
         Finding your result{dots}

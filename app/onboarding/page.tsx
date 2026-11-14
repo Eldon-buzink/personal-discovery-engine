@@ -7,8 +7,8 @@ import OnboardingClient from './OnboardingClient'
 // the landing and pricing pages.
 export const metadata = buildMetadata({
   path: '/onboarding',
-  title: 'Before you begin — Bearing',
-  description: "No types, no scores, no label to live up to. Just a clearer picture of how you actually work, built from how you answer — not a quiz you can game.",
+  title: 'Before you begin | Bearing',
+  description: "There's no wrong way to answer. 120 short statements, a clear picture of how you work. No types, no scores, no label to live up to.",
 })
 
 export default function OnboardingPage() {
