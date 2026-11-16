@@ -173,8 +173,11 @@ export function summaryLines(ts: TraitPeriod[], period: InsightPeriod, daysInPer
   const same = ready.filter((t) => t.report && mostCommon(t.days) === t.report)
   const word = period === 'week' ? 'this week' : 'this month'
   const lead = !ready.length ? `Not enough check-ins yet ${word} for a review.`
+    : !shifted.length && !same.length ? `No trait had one clear answer ${word}. Each one moved around.`
     : !shifted.length ? `A ${period} that fits your report: ${same.length === 1 ? `${same[0].name} sat` : 'every trait sat'} where your report puts you.`
-      : !same.length ? `Every trait moved away from your report ${word}.`
+      : shifted.length === ready.length ? `Every trait moved away from your report ${word}.`
+        // Some traits had no single most common answer: say only what is true.
+        : !same.length ? `${listWords(shifted.map((t) => t.name))} moved away from your report ${word}. ${ready.length - shifted.length === 1 ? 'The other trait' : 'The others'} moved around.`
         : `${listWords(shifted.map((t) => t.name))} moved away from your report ${word}. ${listWords(same.map((t) => t.name))} stayed where it puts you.`
   const lines: string[] = []
   const checked = new Set(ts.flatMap((t) => t.days.map((d) => d.date))).size

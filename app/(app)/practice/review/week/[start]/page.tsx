@@ -21,6 +21,9 @@ import { TraitHeading, WeekGrid, YourTraitsCard } from '@/components/known/pract
 import { WeekDays } from '@/components/known/practice/ProgressBits'
 import TraitLibraryLink from '@/components/known/practice/TraitLibraryLink'
 import { type } from '@/lib/design/type'
+import { PRACTICE_INSIGHT } from '@/lib/known/practiceFlags'
+import { buildInsightTraits } from '@/lib/known/reviewInsightData'
+import InsightReview from '@/components/known/practice/InsightReview'
 
 export default function FinishedWeekReview({ params }: { params: { start: string } }) {
   const { data, error } = useReviewData()
@@ -39,6 +42,11 @@ export default function FinishedWeekReview({ params }: { params: { start: string
   }
 
   const range = valid ? `${format(weekStart, 'MMM d')} – ${format(weekEnd, 'MMM d')}` : ''
+
+  if (PRACTICE_INSIGHT && ready) {
+    const traits = buildInsightTraits(data.traits, data.rows, (f) => practiceName(f, data.report.words), (f) => data.report.directions.get(f) ?? null, weekStart, weekEnd)
+    return <InsightReview period="week" cacheKey={`week:${params.start}`} range={range} back={{ href: '/practice/review/week', label: 'Weekly review' }} traits={traits} />
+  }
   const previousStart = subWeeks(weekStart, 1)
 
   return (

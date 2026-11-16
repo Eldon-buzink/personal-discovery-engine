@@ -102,3 +102,11 @@ test('summary cards, one per trait', () => {
   assert.equal(cards[0].text, 'Mostly \u201cSteadily on the move\u201d, where your report says \u201cGo, go, go\u201d. Time with people seemed to bring out \u201cGo, go, go\u201d.')
   assert.deepEqual(cards[1], { facet: 'Orderliness', name: 'Organized', ready: false, text: '2 check-ins this week. A review needs 3.' })
 })
+
+test('the summary only claims what is true when a trait moved around', () => {
+  const split = D(['low', 'high', 'low', 'high'])
+  const moved = { facet: 'Activity Level', name: 'Energized', report: 'high' as Position, days: D(['mid', 'mid', 'mid', 'high']) }
+  const around = { facet: 'Self-Discipline', name: 'Steady', report: 'mid' as Position, days: split }
+  assert.equal(summaryLines([moved, around], 'week', 7).lead, 'Energized moved away from your report this week. The other trait moved around.')
+  assert.equal(summaryLines([around], 'week', 7).lead, 'No trait had one clear answer this week. Each one moved around.')
+})

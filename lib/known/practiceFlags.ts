@@ -3,3 +3,6 @@
 
 /** One check-in for the day across all active traits (/practice/checkin). */
 export const PRACTICE_DAILY = process.env.NEXT_PUBLIC_PRACTICE_DAILY === '1'
+
+/** The review as insight on the week and 4-week review pages (components/known/practice/InsightReview.tsx). */
+export const PRACTICE_INSIGHT = process.env.NEXT_PUBLIC_PRACTICE_INSIGHT === '1'

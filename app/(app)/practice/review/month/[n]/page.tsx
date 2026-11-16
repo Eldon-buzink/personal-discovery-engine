@@ -23,6 +23,9 @@ import { TraitHeading, YourTraitsCard } from '@/components/known/practice/TraitV
 import { RecentNotes, WeeksStrip } from '@/components/known/practice/PatternReportParts'
 import TraitLibraryLink from '@/components/known/practice/TraitLibraryLink'
 import { type } from '@/lib/design/type'
+import { PRACTICE_INSIGHT } from '@/lib/known/practiceFlags'
+import { buildInsightTraits } from '@/lib/known/reviewInsightData'
+import InsightReview from '@/components/known/practice/InsightReview'
 
 export default function FinishedMonthReview({ params }: { params: { n: string } }) {
   const n = Math.max(1, parseInt(params.n, 10) || 1)
@@ -33,6 +36,11 @@ export default function FinishedMonthReview({ params }: { params: { n: string } 
 
   if (!data || !win) {
     return <div className="min-h-screen bg-cream flex items-center justify-center px-6"><p className="font-sans text-meta text-muted">{error ?? 'Loading…'}</p></div>
+  }
+
+  if (PRACTICE_INSIGHT && win.finished) {
+    const traits = buildInsightTraits(data.traits, data.rows, (f) => practiceName(f, data.report.words), (f) => data.report.directions.get(f) ?? null, win.start, win.end)
+    return <InsightReview period="month" cacheKey={`month:${n}`} range={`${format(win.start, 'MMM d')} – ${format(win.end, 'MMM d')}`} back={{ href: '/practice/review/month', label: '4-week review' }} traits={traits} />
   }
 
   const from = weekKey(win.start), to = weekKey(win.end)

@@ -6,6 +6,7 @@
 // Who runs Bearing comes from lib/legal.ts.
 
 import Link from 'next/link'
+import { PRACTICE_INSIGHT } from '@/lib/known/practiceFlags'
 import { buildMetadata } from '@/lib/seo'
 import { LEGAL, operatorSentence } from '@/lib/legal'
 import { LegalPage, LegalSection } from '@/components/known/LegalPage'
@@ -150,7 +151,9 @@ export default function PrivacyPage() {
             <strong>Anthropic</strong> (Claude): writes the short descriptions in your report. For each trait we send
             the trait name, whether your answers leaned high, low or in the middle, and up to two of your answers on
             that trait. We never send your name, email, account or session ids, or your IP address. For some
-            sensitive traits (currently low mood) we send no answers at all. See{' '}
+            sensitive traits (currently low mood) we send no answers at all.{' '}
+            {PRACTICE_INSIGHT && <>It also writes the short insight in your weekly and 4-week reviews. For that we send only your trait words and how often you gave each check-in answer, never your notes.{' '}</>}
+            See{' '}
             <a href="https://www.anthropic.com/legal/privacy" target="_blank" rel="noreferrer">Anthropic&apos;s privacy policy</a>.
           </li>
           <li><strong>Meta and Pinterest:</strong> ad measurement, only with your yes (see above).</li>
