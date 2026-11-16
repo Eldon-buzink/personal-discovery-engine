@@ -43,7 +43,7 @@ function buildManageRows(data: PracticeData): ManageRow[] {
       activationId: activation.id,
       active: isActive(activation),
       directional: activation.directional,
-      sourceLabel: activation.source === 'mini_assessment' ? 'Mini-assessment · directional' : 'Base assessment',
+      sourceLabel: activation.source === 'mini_assessment' ? 'From a quick check' : 'Base assessment',
     }
   })
 
@@ -235,7 +235,9 @@ export default function ManagePracticePage() {
               <ManageRow
                 key={row.facetId}
                 label={practiceName(row.facetId, words)}
-                sourceLabel={words.has(row.facetId) ? `${traitEndsLine(row.facetId)} · ${row.sourceLabel}` : row.sourceLabel}
+                // Where a trait came from only when it isn't the main
+                // assessment (it was on every row, saying nothing).
+                sourceLabel={[words.has(row.facetId) ? traitEndsLine(row.facetId) : null, row.directional ? row.sourceLabel : null].filter(Boolean).join(' · ')}
                 directional={row.directional}
                 active={row.active}
                 busy={isToggling}
