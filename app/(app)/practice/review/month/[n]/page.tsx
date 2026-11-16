@@ -40,7 +40,7 @@ export default function FinishedMonthReview({ params }: { params: { n: string } 
 
   if (PRACTICE_INSIGHT && win.finished) {
     const traits = buildInsightTraits(data.traits, data.rows, (f) => practiceName(f, data.report.words), (f) => data.report.directions.get(f) ?? null, win.start, win.end)
-    return <InsightReview period="month" cacheKey={`month:${n}`} range={`${format(win.start, 'MMM d')} – ${format(win.end, 'MMM d')}`} back={{ href: '/practice/review/month', label: '4-week review' }} traits={traits} />
+    return <InsightReview end={weekKey(win.end)} period="month" cacheKey={`month:${n}`} range={`${format(win.start, 'MMM d')} – ${format(win.end, 'MMM d')}`} back={{ href: '/practice/review/month', label: '4-week review' }} traits={traits} />
   }
 
   const from = weekKey(win.start), to = weekKey(win.end)

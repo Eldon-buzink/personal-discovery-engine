@@ -27,6 +27,7 @@ import { allFacts, namesOf, traitFactLines, type InsightTrait } from '@/lib/know
 import { factLine } from '@/lib/known/reviewFacts'
 import type { Insight, WriterInput } from '@/lib/known/reviewWriter'
 import { writeReviewInsight } from '@/app/actions/writeReviewInsight'
+import { saveNotice } from '@/lib/known/reviewNotice'
 import { BlobCluster } from '@/components/known/report/BlobCluster'
 import { DayBlob, DayBlobDefs } from '@/components/known/practice/DayBlob'
 import TraitLibraryLink from '@/components/known/practice/TraitLibraryLink'
@@ -178,7 +179,7 @@ function BasedOn({ t, period }: { t: InsightTrait; period: 'week' | 'month' }) {
 
 // ── One trait ─────────────────────────────────────────────────────────────────
 
-function TraitReview({ t, all, period, cacheKey, colour }: { t: InsightTrait; all: InsightTrait[]; period: 'week' | 'month'; cacheKey: string; colour: HSL }) {
+function TraitReview({ t, all, period, cacheKey, end, colour }: { t: InsightTrait; all: InsightTrait[]; period: 'week' | 'month'; cacheKey: string; end: string; colour: HSL }) {
   const where = whereLine(t.facet, t.days, t.report, period)
   const lines = traitFactLines(t, all)
   const facts = [where, ...lines].filter((x): x is string => !!x)
@@ -188,6 +189,8 @@ function TraitReview({ t, all, period, cacheKey, colour }: { t: InsightTrait; al
   }
   const { insight, loading } = useInsight(`${cacheKey}:${t.facet}`, input)
   const shown = insight
+  // The Notice becomes this trait's line on the practice home (lib/known/reviewNotice.ts).
+  useEffect(() => { if (insight?.notice) saveNotice(t.facet, insight.notice, end) }, [insight, t.facet, end])
   return (
     <>
       <h2 style={{ ...type.traitWord, color: ink, margin: '20px 0 0', textAlign: 'center' }}>{t.name}</h2>
@@ -202,8 +205,10 @@ function TraitReview({ t, all, period, cacheKey, colour }: { t: InsightTrait; al
 
 // ── The review ────────────────────────────────────────────────────────────────
 
-export default function InsightReview({ period, cacheKey, range, back, traits }: {
+export default function InsightReview({ period, cacheKey, end, range, back, traits }: {
   period: 'week' | 'month'
+  /** The review's last day (yyyy-MM-dd): a newer review's Notice replaces an older one on the practice home. */
+  end: string
   /** Which review this is (the week's Monday, or the 4-week window), for keeping the written insight. */
   cacheKey: string
   range: string
@@ -252,7 +257,7 @@ export default function InsightReview({ period, cacheKey, range, back, traits }:
               <Body quiet>{chosen.days.length} {chosen.days.length === 1 ? 'check-in' : 'check-ins'} {period === 'week' ? 'this week' : 'this month'}. A review needs {REVIEW_MIN_DAYS}. It will be in the next one.</Body>
             </div>
           ) : (
-            <TraitReview key={chosen.facet} t={chosen} all={traits} period={period} cacheKey={cacheKey} colour={colourOf(chosen.facet)} />
+            <TraitReview key={chosen.facet} t={chosen} all={traits} period={period} cacheKey={cacheKey} end={end} colour={colourOf(chosen.facet)} />
           )
         ) : (
           <div style={{ marginTop: 12 }}>

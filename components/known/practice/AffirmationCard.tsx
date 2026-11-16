@@ -11,10 +11,17 @@ import { CLUSTER_COLOURS } from '@/lib/known/blobColour'
 import { domainOf } from '@/lib/known/traitOrder'
 import { affirmationFor, type Direction } from '@/lib/known/affirmations'
 import { type } from '@/lib/design/type'
-import type { CSSProperties } from 'react'
+import { useEffect, useState, type CSSProperties } from 'react'
+import { readNotice } from '@/lib/known/reviewNotice'
+import { PRACTICE_INSIGHT } from '@/lib/known/practiceFlags'
 
 export default function AffirmationCard({ facet, word, direction }: { facet: string; word: string; direction: Direction | null }) {
-  const line = affirmationFor(facet, direction)
+  // With the insight reviews on, the Notice from this trait's latest review
+  // replaces the fixed line (lib/known/reviewNotice.ts). Read after mount:
+  // it lives in this browser.
+  const [notice, setNotice] = useState<string | null>(null)
+  useEffect(() => { if (PRACTICE_INSIGHT) setNotice(readNotice(facet)?.notice ?? null) }, [facet])
+  const line = notice ?? affirmationFor(facet, direction)
   if (!line) return null
   const colour = CLUSTER_COLOURS[domainOf(facet) ?? 'Neuroticism']
   return (
@@ -27,6 +34,7 @@ export default function AffirmationCard({ facet, word, direction }: { facet: str
       </div>
       <p className="sr-only">{word}</p>
       <p style={{ ...type.display4, color: '#262420', margin: '0 auto', maxWidth: 400, textAlign: 'center', textWrap: 'balance' } as CSSProperties}>{line}</p>
+      {notice && <p style={{ ...type.meta, margin: '8px 0 0', textAlign: 'center' }}>From your last review</p>}
     </section>
   )
 }
