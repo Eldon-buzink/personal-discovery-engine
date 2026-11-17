@@ -12,6 +12,7 @@ import { CLUSTER_COLOURS } from '@/lib/known/blobColour'
 import { domainOf } from '@/lib/known/traitOrder'
 import { getCheckInPrompt, checkInOptionWord } from '@/lib/known/checkInOptions'
 import { type } from '@/lib/design/type'
+import { practiceName } from '@/lib/known/practiceLabel'
 
 export const traitColour = (facet: string) => CLUSTER_COLOURS[domainOf(facet) ?? 'Neuroticism']
 
@@ -70,11 +71,12 @@ export function WeekGrid({ facetId, week, weekStart }: { facetId: string; week: 
 
 /** The close of a review: every trait followed, as blobs, and the way to change them. */
 export function YourTraitsCard({ traits, words }: { traits: { facetId: string }[]; words: Map<string, string> }) {
-  const name = (f: string) => words.get(f) ?? f
+  // The report's word, or the trait's two ends in plain words; never the science name.
+  const name = (f: string) => practiceName(f, words)
   return (
     <section aria-label="Your traits" style={{ marginTop: 36, padding: '18px 18px 20px', borderRadius: 16, background: '#FFFFFF', border: '1px solid #E5E1D5', textAlign: 'center' }}>
       <div aria-hidden="true" style={{ margin: '-6px -18px 0' }}>
-        <BlobCluster traits={traits.map((t) => ({ facet: t.facetId, word: name(t.facetId), strength: 1 }))} hueOf={(t) => traitColour(t.facet)} onSelect={() => {}} overview labelsInside readability="light" />
+        <BlobCluster traits={traits.map((t) => ({ facet: t.facetId, word: name(t.facetId).replace(' or ', ' or\n'), strength: 1 }))} hueOf={(t) => traitColour(t.facet)} onSelect={() => {}} overview labelsInside readability="light" />
       </div>
       <p style={{ ...type.display4, color: '#262420', margin: '4px 0 6px' }}>Still the right traits?</p>
       <p style={{ ...type.body, color: '#56534D', margin: '0 auto 14px', maxWidth: 320 }}>

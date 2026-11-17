@@ -204,7 +204,7 @@ export function BlobCluster<T extends ClusterItem>({ traits, hueOf, onSelect, op
               style={p.centre
                 ? { ...type.traitWord, fontSize: 30, color: readability === 'none' ? inkFor(hueOf(p.t)) : '#262420' }
                 : overview
-                  ? { ...type.traitWord, fontSize: 17, color: '#262420' }
+                  ? { ...type.traitWord, fontSize: 17, color: '#262420', whiteSpace: 'pre', textAlign: 'center' }
                   : labelsInside
                     ? { ...type.traitWord, fontSize: bigLabels ? (s >= 0.9 ? 19 : 15) : 13, color: '#262420' }
                     : { ...type.meta, color: '#56534D', top: '100%', transform: 'translate(-50%, 2px)' }}
