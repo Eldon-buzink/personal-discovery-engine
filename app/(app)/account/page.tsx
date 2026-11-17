@@ -18,6 +18,7 @@ import { useEffect, useState } from 'react'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import { createClient } from '@/lib/supabase/client'
+import { type } from '@/lib/design/type'
 import { deleteMyAccount, exportMyData, sendAccountDeletionCode } from '@/app/actions/account'
 
 type DeleteStep = 'closed' | 'explain' | 'code' | 'done'
@@ -141,7 +142,7 @@ export default function AccountPage() {
     return (
       <div className="min-h-screen bg-cream flex flex-col items-center justify-center px-6">
         <div className="w-full max-w-md text-center" style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
-          <p className="font-serif font-medium text-charcoal" style={{ fontSize: 24 }}>Your account and data have been deleted.</p>
+          <p className="text-charcoal" style={{ ...type.display3, margin: 0 }}>Your account and data have been deleted.</p>
           <p className="font-sans text-charcoal-soft" style={{ fontSize: 14, lineHeight: 1.6 }}>
             This device&apos;s copy is cleared too. Other devices you used keep their own copy until you clear that browser&apos;s data.
           </p>
@@ -155,13 +156,13 @@ export default function AccountPage() {
     <div className="min-h-screen bg-cream flex flex-col items-center px-6 py-12">
       <div className="w-full max-w-md" style={{ display: 'flex', flexDirection: 'column', gap: 24 }}>
         <div>
-          <p className="font-sans font-semibold uppercase text-muted" style={{ fontSize: 12, letterSpacing: '0.04em', marginBottom: 4 }}>Your account</p>
-          <h1 className="font-serif font-medium text-charcoal" style={{ fontSize: 26, lineHeight: 1.3 }}>Your data</h1>
+          <p style={{ ...type.meta, margin: '0 0 4px' }}>Your account</p>
+          <h1 className="text-charcoal" style={{ ...type.display2, margin: 0 }}>Your data</h1>
           <p className="font-sans text-charcoal-soft" style={{ fontSize: 13.5, marginTop: 6 }}>Signed in as {email}</p>
         </div>
 
         <div style={card}>
-          <p className="font-serif font-medium text-charcoal" style={{ fontSize: 18 }}>Download my data</p>
+          <p className="text-charcoal" style={{ ...type.display4, margin: 0 }}>Download my data</p>
           <p className="font-sans text-charcoal-soft" style={{ fontSize: 13.5, lineHeight: 1.55 }}>
             One file with everything we store for your account: your assessment answers and results, quick checks, the patterns you track, and every check-in with your notes.
           </p>
@@ -172,7 +173,7 @@ export default function AccountPage() {
         </div>
 
         <div style={card}>
-          <p className="font-serif font-medium text-charcoal" style={{ fontSize: 18 }}>Delete my account</p>
+          <p className="text-charcoal" style={{ ...type.display4, margin: 0 }}>Delete my account</p>
           {step === 'closed' && (
             <>
               <p className="font-sans text-charcoal-soft" style={{ fontSize: 13.5, lineHeight: 1.55 }}>
