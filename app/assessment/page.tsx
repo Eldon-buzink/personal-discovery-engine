@@ -6,6 +6,7 @@ import { useRouter } from 'next/navigation'
 import type { CSSProperties } from 'react'
 import { useEffect, useLayoutEffect, useState } from 'react'
 import AnimatedBlob from '@/components/known/AnimatedBlob'
+import { type } from '@/lib/design/type'
 import AuthModal from '@/components/known/AuthModal'
 import { saveSignedInProgress } from '@/app/actions/anonymousSession'
 import { answersToNextTrait } from '@/lib/known/savedProgress'
@@ -241,8 +242,8 @@ function PatternDetectedScreen({
   onKeepGoing: () => void
   onReport: () => void
 }) {
-  const f = (delay: number, duration = 0.6): CSSProperties => ({
-    animation: `fadeIn ${duration}s ease both`,
+  const f = (delay: number): CSSProperties => ({
+    animation: 'fadeIn var(--dur-enter) var(--ease) both',
     animationDelay: `${delay}ms`,
   })
 
@@ -256,7 +257,7 @@ function PatternDetectedScreen({
       <div className="flex flex-col items-center w-full max-w-[380px]">
 
         {/* One meta line. The count of traits found is already in the top bar. */}
-        <p className="font-sans text-[13px] text-muted" style={{ ...f(0), marginBottom: 24 }}>
+        <p style={{ ...type.meta, ...f(0), margin: '0 0 24px' }}>
           {isFirst ? 'Your first pattern' : 'Another pattern'} · {answeredCount} answers
         </p>
 
@@ -277,6 +278,7 @@ function PatternDetectedScreen({
               seed={`ring1-pattern-${traitWord.toLowerCase()}`}
               hueOffset={record.hueOffset}
               word={traitWord}
+              wordSize={30}
               size={220}
             />
             <div
@@ -305,10 +307,7 @@ function PatternDetectedScreen({
           ) : (
             <>
               {/* Quote */}
-              <p
-                className="font-serif text-[18px] leading-[1.55] text-charcoal-soft text-center mt-8"
-                style={f(0)}
-              >
+              <p style={{ ...type.display4, ...f(0), color: '#56534D', textAlign: 'center', margin: '32px auto 0', maxWidth: 420 }}>
                 {content!.trait_quote}
               </p>
 
@@ -316,10 +315,7 @@ function PatternDetectedScreen({
                   cached content predates `body`; its where_it_shows_up stands
                   in. Go deeper / Worth trying are no longer shown for Ring 1. */}
               {(content!.body ?? content!.where_it_shows_up) && (
-                <p
-                  className="font-sans text-[14.5px] leading-[1.65] text-charcoal-soft text-center mt-4"
-                  style={f(150)}
-                >
+                <p style={{ ...type.body, ...f(150), color: '#56534D', textAlign: 'center', margin: '16px auto 0', maxWidth: 420 }}>
                   {content!.body ?? content!.where_it_shows_up}
                 </p>
               )}

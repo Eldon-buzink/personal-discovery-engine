@@ -114,6 +114,8 @@ export interface AnimatedBlobProps {
   irregularity?: number
   points?: number
   word?: string
+  /** The word's size in px (16 by default; 30 matches the report's centre blob). */
+  wordSize?: number
 }
 
 export default function AnimatedBlob({
@@ -124,6 +126,7 @@ export default function AnimatedBlob({
   irregularity = 0.3,
   points = 9,
   word,
+  wordSize = 16,
 }: AnimatedBlobProps) {
   const pathRef = useRef<SVGPathElement>(null)
   const rafRef = useRef<number | null>(null)
@@ -197,7 +200,7 @@ export default function AnimatedBlob({
             fontFamily: 'var(--font-newsreader), serif',
             fontStyle: 'italic',
             fontWeight: 600,
-            fontSize: '16px',
+            fontSize: `${wordSize}px`,
             pointerEvents: 'none',
           }}
         >
