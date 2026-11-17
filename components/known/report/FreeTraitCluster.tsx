@@ -48,6 +48,9 @@ export function FreeTraitCluster({ traits, strengths, activeIdx, onSelect, child
           satellites="breathe"
           labelsInside
           readability="light"
+          // Owner, 2026-11-14: the blobs closer to the centre, bigger labels.
+          ring={0.82}
+          bigLabels
         />
       </div>
       {children}

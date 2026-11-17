@@ -63,7 +63,7 @@ function overviewLayout<T extends ClusterItem>(traits: T[]): Placed<T>[] {
 }
 
 /** `traits[0]` is the centre; the rest go around it in the order given. */
-function layout<T extends ClusterItem>(traits: T[]): Placed<T>[] {
+function layout<T extends ClusterItem>(traits: T[], ring = 1): Placed<T>[] {
   const [centre, ...rest] = traits
   if (!centre) return []
   const [rMin, rMax] = satelliteRange(rest.length)
@@ -72,7 +72,7 @@ function layout<T extends ClusterItem>(traits: T[]): Placed<T>[] {
     { t: centre, x: CX, y: CY, r: CENTRE_R, centre: true },
     ...rest.map((t, i) => {
       const a = start + (i / rest.length) * Math.PI * 2
-      return { t, x: CX + Math.cos(a) * RING_X, y: CY + Math.sin(a) * RING_Y, r: rMin + (rMax - rMin) * Math.sqrt(t.strength / 2), centre: false }
+      return { t, x: CX + Math.cos(a) * RING_X * ring, y: CY + Math.sin(a) * RING_Y * ring, r: rMin + (rMax - rMin) * Math.sqrt(t.strength / 2), centre: false }
     }),
   ]
 }
@@ -90,7 +90,11 @@ export type SatelliteStyle = string
 // text sits on a paler tint. No glow on the text.
 export type Readability = 'none' | 'light'
 
-export function BlobCluster<T extends ClusterItem>({ traits, hueOf, onSelect, opacityOf, overview, registerButton, satellites = 'none', labelsInside = false, readability = 'none' }: {
+export function BlobCluster<T extends ClusterItem>({ traits, hueOf, onSelect, opacityOf, overview, registerButton, satellites = 'none', labelsInside = false, readability = 'none', ring = 1, bigLabels = false }: {
+  /** How far the blobs around the centre sit from it (1 = the default ring). */
+  ring?: number
+  /** Larger labels inside the blobs around the centre, most of all on wide screens. */
+  bigLabels?: boolean
   readability?: Readability
   satellites?: SatelliteStyle
   /** Outer names centred on their blob (like the centre) instead of under it. */
@@ -119,7 +123,7 @@ export function BlobCluster<T extends ClusterItem>({ traits, hueOf, onSelect, op
   }, [])
   const s = w / VB_W
 
-  const placed = useMemo(() => (overview ? overviewLayout(traits) : layout(traits)), [traits, overview])
+  const placed = useMemo(() => (overview ? overviewLayout(traits) : layout(traits, ring)), [traits, overview, ring])
   const [moving, setMoving] = useState(false)
   const firstLayout = useRef(true)
   useEffect(() => {
@@ -202,7 +206,7 @@ export function BlobCluster<T extends ClusterItem>({ traits, hueOf, onSelect, op
                 : overview
                   ? { ...type.traitWord, fontSize: 17, color: '#262420' }
                   : labelsInside
-                    ? { ...type.traitWord, fontSize: 13, color: '#262420' }
+                    ? { ...type.traitWord, fontSize: bigLabels ? (s >= 0.9 ? 19 : 15) : 13, color: '#262420' }
                     : { ...type.meta, color: '#56534D', top: '100%', transform: 'translate(-50%, 2px)' }}
             >
               {p.t.word}
