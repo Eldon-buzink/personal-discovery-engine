@@ -1,6 +1,6 @@
 'use client'
 
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useRef, useState, type CSSProperties } from 'react'
 import Link from 'next/link'
 import { format, startOfDay, startOfISOWeek, subWeeks } from 'date-fns'
 import { weekKey } from '@/lib/known/weekSummary'
@@ -22,7 +22,9 @@ import { listWords, practiceName, readReportTraits, traitEndsLine } from '@/lib/
 const PRACTICE_SEEN_KEY = 'bearing_practice_seen'
 import { MINI_ASSESSMENT_BAND_COPY, type MiniAssessmentBand, type MiniAssessmentFacet } from '@/lib/known/miniAssessmentScoring'
 import PracticeHomeCard from '@/components/known/practice/PracticeHomeCard'
-import { PRACTICE_DAILY } from '@/lib/known/practiceFlags'
+import { PRACTICE_DAILY, PRACTICE_INSIGHT } from '@/lib/known/practiceFlags'
+import { type } from '@/lib/design/type'
+import type { FinishedReview } from '@/lib/known/practiceReviews'
 import { activateFacet } from '@/lib/known/facetActivationClient'
 import {
   fetchPracticeData,
@@ -412,10 +414,12 @@ export default function PracticeHomePage() {
           // it is (lib/known/practiceReviews.ts).
           <div style={{ marginBottom: 28 }}>
             <p className="font-sans text-meta text-muted" style={{ marginBottom: 10 }}>Your reviews</p>
+            {PRACTICE_INSIGHT && <ReadyCard fresh={reviews.map((r) => r.latest).filter((l): l is FinishedReview => !!l && !seenReviews.has(l.key))} />}
             <div className="flex flex-col gap-2">
               {reviews.map((r) => {
                 // A finished review not opened yet goes straight to it; otherwise the status.
-                const fresh = r.latest && !seenReviews.has(r.latest.key) ? r.latest : null
+                // With the insight reviews on, new ones sit in the card above instead.
+                const fresh = !PRACTICE_INSIGHT && r.latest && !seenReviews.has(r.latest.key) ? r.latest : null
                 return (
                   <Link
                     key={r.timing}
@@ -571,5 +575,37 @@ export default function PracticeHomePage() {
 
       </div>
     </div>
+  )
+}
+
+// The lab design (report/lab/loop/insight): new reviews in one card above the
+// status rows, each with its own button, the newest first in the list order.
+const READY_NAME: Record<FinishedReview['timing'], { title: string; open: string }> = {
+  week: { title: 'weekly', open: 'Open your week' },
+  month: { title: '4-week', open: 'Open your 4 weeks' },
+  quarter: { title: 'quarter', open: 'Open your quarter' },
+}
+
+function ReadyCard({ fresh }: { fresh: FinishedReview[] }) {
+  if (!fresh.length) return null
+  const names = fresh.map((f) => READY_NAME[f.timing].title)
+  const title = fresh.length === 1
+    ? `Your ${names[0]} review is ready`
+    : `Your ${names.slice(0, -1).join(', ')} and ${names[names.length - 1]} reviews are ready`
+  return (
+    <section style={{ padding: '20px 18px 18px', borderRadius: 16, background: '#FFFFFF', border: '1.5px solid #262420', textAlign: 'center', marginBottom: 12 }}>
+      <p style={{ ...type.ui, color: '#D85A30', margin: 0 }}>New</p>
+      <p style={{ ...type.display3, color: '#262420', margin: '2px 0 0', textWrap: 'balance' } as CSSProperties}>{title}</p>
+      <p style={{ ...type.body, color: '#56534D', margin: '8px auto 0', maxWidth: 360 }}>
+        {fresh.length === 1 ? `${fresh[0].label}. ` : ''}See how the days went for each trait you follow, next to what your report found.
+      </p>
+      <div style={{ display: 'flex', gap: 10, justifyContent: 'center', flexWrap: 'wrap', marginTop: 16 }}>
+        {fresh.map((f, i) => (
+          <Link key={f.key} href={f.href} style={{ ...type.ui, padding: '12px 20px', borderRadius: 9999, textDecoration: 'none', background: i === 0 ? '#262420' : 'transparent', color: i === 0 ? '#F7F4ED' : '#262420', border: i === 0 ? '1px solid #262420' : '1px solid #DAD3C3' }}>
+            {READY_NAME[f.timing].open}
+          </Link>
+        ))}
+      </div>
+    </section>
   )
 }
