@@ -48,13 +48,13 @@ export const LANDING_COPY: Record<MiniAssessmentSlug, Record<LandingAngle, Landi
     },
     behavior: {
       headline: 'What happens when a task stops being interesting?',
-      subhead: 'Six short statements about follow-through — and what wins when something more appealing shows up.',
+      subhead: 'Six short statements about follow-through, and what wins when something more appealing shows up.',
     },
   },
   anxiety: {
     curiosity: {
       headline: 'How does uncertainty sit with you?',
-      subhead: "Six short statements about how unresolved things land for you — there's no right way to sit with not knowing.",
+      subhead: "Six short statements about how unresolved things land for you. There's no right way to sit with not knowing.",
     },
     behavior: {
       headline: "When something's unresolved, where do you feel it?",

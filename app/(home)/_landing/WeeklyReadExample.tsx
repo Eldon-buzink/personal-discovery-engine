@@ -36,7 +36,7 @@ export const weeklyReadCSS = `
 
 const tick = <svg width="12" height="12" viewBox="0 0 14 14" aria-hidden="true"><path d="M3 7.4l2.6 2.6L11 4.6" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" /></svg>
 
-export default function WeeklyReadExample() {
+export default function WeeklyReadExample({ facet = FACET }: { facet?: string } = {}) {
   const { weekStart, weekly } = useMemo(() => {
     const weekStart = startOfISOWeek(new Date())
     const checkIns = ANSWERS.map((a) => ({ check_in_date: format(addDays(weekStart, a.day), 'yyyy-MM-dd'), response_option: a.option }))
@@ -59,7 +59,7 @@ export default function WeeklyReadExample() {
         })}
       </div>
       <div className="wr-read">
-        <WeekCallout facetId={FACET} weekly={weekly} />
+        <WeekCallout facetId={facet} weekly={weekly} />
       </div>
     </div>
   )

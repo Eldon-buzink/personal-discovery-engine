@@ -84,6 +84,9 @@ const GROUPS: Group[] = [
     title: '7. Design labs',
     intro: 'Options boards from the design rounds. Not part of the product.',
     items: [
+      { label: 'Quick check landing, new design: discipline', href: fresh('/report/lab/start/discipline') },
+      { label: 'Quick check landing, new design: anxiety', href: fresh('/report/lab/start/anxiety') },
+      { label: 'Quick check landing, new design: values', href: fresh('/report/lab/start/values') },
       { label: 'Onboarding options', href: '/report/lab/onboarding' },
       { label: 'Review as insight', href: '/report/lab/loop/insight' },
       { label: 'Review options', href: '/report/lab/review' },

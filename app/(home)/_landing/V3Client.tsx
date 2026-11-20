@@ -68,7 +68,7 @@ export function HeroBlobs() {
   )
 }
 
-const HERO_CSS = `
+export const HERO_CSS = `
   .v3{background:#F7F4ED;color:#262420;overflow-x:hidden;}
   .v3-hero{position:relative;min-height:min(860px,100svh);padding:160px 24px 120px;display:flex;align-items:center;justify-content:center;text-align:center;overflow:hidden;}
   /* The blobs, centred behind the copy, soft enough for the text on top. */

@@ -72,7 +72,7 @@ export const problemsCSS = `
 `
 
 // A small blob with the report's own soft gradient and a light blur.
-function MiniBlob({ hue, seed, className, blur = 1.6 }: { hue: number; seed: string; className: string; blur?: number }) {
+export function MiniBlob({ hue, seed, className, blur = 1.6 }: { hue: number; seed: string; className: string; blur?: number }) {
   const d = useMemo(() => generateAnimatedBlobPath(22, 22, 16, buildPointMotionProfile(hashSeed(seed), 8), 0.3, 0), [seed])
   const id = `pv-${seed.replace(/\W/g, '')}`
   return (
