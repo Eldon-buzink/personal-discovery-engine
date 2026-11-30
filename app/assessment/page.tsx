@@ -112,29 +112,12 @@ function scoreDirection(score: number): 'high' | 'mid' | 'low' {
 
 // ── Sub-components ────────────────────────────────────────────────────────────
 
-// The bar above the questions: back on the left, progress in the middle (the
-// most prominent thing here), "Finish later" on the right, quieter. Before
-// the first trait, progress counts down to it (worked out from the actual
-// reveal rule, lib/known/savedProgress.ts); after that it shows the traits
-// discovered so far and links to the report.
-function TopBar({
-  answeredCount, revealedCount, isPaid, toNextTrait, onBack, onFinishLater,
-}: {
-  answeredCount: number
-  revealedCount: number
-  isPaid: boolean
-  toNextTrait: number | null
-  onBack?: () => void
-  onFinishLater: () => void
-}) {
-  const progress = (answeredCount / TOTAL) * 100
-  const label = revealedCount > 0
-    ? isPaid ? `${revealedCount} ${revealedCount === 1 ? 'trait' : 'traits'} discovered` : `${revealedCount} of ${REVEAL_CAP} traits discovered`
-    : toNextTrait !== null
-      ? `${toNextTrait} ${toNextTrait === 1 ? 'answer' : 'answers'} to your first trait`
-      : 'Your first trait is next'
+// The bar above the questions: back on the left, "Finish later" on the
+// right. Progress sits with the question itself (ProgressLabel, passed to
+// QuestionCard), where the eye is while answering.
+function TopBar({ onBack, onFinishLater }: { onBack?: () => void; onFinishLater: () => void }) {
   return (
-    <header className="fixed top-0 left-0 right-0 z-50 h-14 bg-cream border-b border-line grid items-center px-3 sm:px-6" style={{ gridTemplateColumns: '1fr auto 1fr' }}>
+    <header className="fixed top-0 left-0 right-0 z-50 h-14 bg-cream border-b border-line flex items-center justify-between px-3 sm:px-6">
       <div>
         {onBack && (
           <button
@@ -149,30 +132,28 @@ function TopBar({
           </button>
         )}
       </div>
-      <div className="flex flex-col items-center gap-1.5" aria-live="polite">
-        {revealedCount > 0 ? (
-          <Link href="/report" className="font-sans font-medium text-ui text-charcoal" style={{ textDecoration: 'none' }}>
-            {label} <span aria-hidden="true">→</span>
-          </Link>
-        ) : (
-          <span className="font-sans font-medium text-ui text-charcoal">{label}</span>
-        )}
-        <div className="w-[140px] h-[3px] rounded-full bg-line overflow-hidden" aria-hidden="true">
-          <div className="h-full rounded-full bg-charcoal transition-all duration-500" style={{ width: `${progress}%` }} />
-        </div>
-      </div>
-      <div className="flex justify-end">
-        <button
-          type="button"
-          onClick={onFinishLater}
-          className="font-sans text-meta text-muted hover:text-charcoal"
-          style={{ minHeight: 44, padding: '0 8px', background: 'none', border: 'none', cursor: 'pointer' }}
-        >
-          Finish later
-        </button>
-      </div>
+      <button
+        type="button"
+        onClick={onFinishLater}
+        className="font-sans text-meta text-muted hover:text-charcoal"
+        style={{ minHeight: 44, padding: '0 8px', background: 'none', border: 'none', cursor: 'pointer' }}
+      >
+        Finish later
+      </button>
     </header>
   )
+}
+
+// Before the first trait, progress counts down to it (worked out from the
+// actual reveal rule, lib/known/savedProgress.ts); after that it shows the
+// traits discovered so far and links to the report.
+function ProgressLabel({ revealedCount, isPaid, toNextTrait }: { revealedCount: number; isPaid: boolean; toNextTrait: number | null }) {
+  if (revealedCount > 0) {
+    const text = isPaid ? `${revealedCount} ${revealedCount === 1 ? 'trait' : 'traits'} discovered` : `${revealedCount} of ${REVEAL_CAP} traits discovered`
+    return <Link href="/report" style={{ textDecoration: 'none', color: 'inherit' }}>{text} <span aria-hidden="true">→</span></Link>
+  }
+  if (toNextTrait !== null) return <>{toNextTrait} {toNextTrait === 1 ? 'answer' : 'answers'} to your first trait</>
+  return <>Your first trait is next</>
 }
 
 function TagPill({ label }: { label: string }) {
@@ -497,6 +478,11 @@ export default function AssessmentPage() {
 
   // Overlay when user taps "See it →" on a toast
   const [overlayFacet, setOverlayFacet] = useState<string | null>(null)
+  // Lab: ?scale=blob draws the answer dots as blobs, to compare with the dots.
+  const [scaleStyle, setScaleStyle] = useState<'dot' | 'blob'>('dot')
+  useEffect(() => {
+    if (new URLSearchParams(window.location.search).get('scale') === 'blob') setScaleStyle('blob')
+  }, [])
 
   const [modalOpen, setModalOpen] = useState(false) // AuthModal, save-progress
   const [modalLeaving, setModalLeaving] = useState(false) // opened by Finish later
@@ -1020,10 +1006,6 @@ export default function AssessmentPage() {
       }} />
 
       <TopBar
-        answeredCount={answeredMap.size}
-        revealedCount={completedFacets.length}
-        isPaid={isPaid}
-        toNextTrait={answersToNextTrait(questionOrder, new Set(answeredMap.keys()))}
         onBack={!viewingPattern && !isLocked && !allDone && previousAnsweredIndex() >= 0 ? handleBack : undefined}
         onFinishLater={handleFinishLater}
       />
@@ -1080,7 +1062,12 @@ export default function AssessmentPage() {
               onNext={handleNext}
               initialAnswer={answeredMap.has(currentQuestion.id) ? String(answeredMap.get(currentQuestion.id)) : ''}
               centered={false}
-              scaleLabels={['Very Inaccurate', 'Very Accurate']}
+              scaleLabels={['Very inaccurate', 'Very accurate']}
+              scaleStyle={scaleStyle}
+              progress={{
+                percent: (answeredMap.size / TOTAL) * 100,
+                label: <ProgressLabel revealedCount={completedFacets.length} isPaid={isPaid} toNextTrait={answersToNextTrait(questionOrder, new Set(answeredMap.keys()))} />,
+              }}
             />
           </div>
         ) : null}

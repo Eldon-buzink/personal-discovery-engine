@@ -1,6 +1,7 @@
 'use client'
 
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
+import { blobGradientStops, buildPointMotionProfile, CURATED_HUES, generateAnimatedBlobPath, hashSeed } from '@/lib/blobs'
 
 type Format = 'dot-scale' | 'custom-options' | 'free-text'
 
@@ -20,6 +21,12 @@ export interface QuestionCardProps {
   // to the previous question (the button shows only when this is passed).
   initialAnswer?: string
   onBack?: () => void
+  // Progress shown right above the question, in view while answering: a
+  // label (the countdown to the next trait) and how far through (0-100).
+  // Without it, only "n of total" shows.
+  progress?: { label: ReactNode; percent: number }
+  // 'blob': answer dots drawn as small blobs (lab option, see DotScale).
+  scaleStyle?: 'dot' | 'blob'
 }
 
 export default function QuestionCard({
@@ -34,6 +41,8 @@ export default function QuestionCard({
   topOffset = 0,
   initialAnswer = '',
   onBack,
+  progress,
+  scaleStyle = 'dot',
 }: QuestionCardProps) {
   const [answer, setAnswer] = useState(initialAnswer)
   const textareaRef = useRef<HTMLTextAreaElement>(null)
@@ -61,7 +70,17 @@ export default function QuestionCard({
       className="bg-cream flex flex-col items-center px-6 py-12"
       style={{ minHeight: `calc(100vh - ${topOffset}px)` }}
     >
-      {/* Progress, with the step back on the left when there is one */}
+      {progress ? (
+        <div className="w-full max-w-md" aria-live="polite">
+          <div className="flex items-baseline justify-between gap-4">
+            <span className="font-sans text-ui text-charcoal">{progress.label}</span>
+            <span className="font-sans text-meta text-muted shrink-0">{questionNumber} of {totalQuestions}</span>
+          </div>
+          <div className="mt-2.5 h-1 rounded-full bg-line overflow-hidden" aria-hidden="true">
+            <div className="h-full rounded-full bg-charcoal" style={{ width: `${progress.percent}%`, transition: 'width var(--dur-enter) var(--ease)' }} />
+          </div>
+        </div>
+      ) : (
       <div className="relative w-full max-w-md flex items-center justify-center min-h-[44px]">
         {onBack && (
           <button
@@ -78,6 +97,8 @@ export default function QuestionCard({
         </span>
       </div>
 
+      )}
+
       {/* Question + input + button */}
       <div className={`flex-1 flex flex-col items-center w-full max-w-md ${centered ? 'justify-center' : 'justify-start pt-8'}`}>
         <h2 className="font-serif text-[22px] font-medium leading-[1.45] text-charcoal text-center text-balance mb-14">
@@ -85,7 +106,7 @@ export default function QuestionCard({
         </h2>
 
         {format === 'dot-scale' && (
-          <DotScale value={answer} onChange={setAnswer} labels={scaleLabels} />
+          <DotScale value={answer} onChange={setAnswer} labels={scaleLabels} variant={scaleStyle} />
         )}
 
         {format === 'custom-options' && (
@@ -129,19 +150,37 @@ export function DotScale({
   value,
   onChange,
   labels,
+  variant = 'dot',
 }: {
   value: string
   onChange: (v: string) => void
   labels: [string, string]
+  // 'blob': each answer is a small still blob outline; the chosen one fills
+  // with colour and grows a little (200ms, the shared curve).
+  variant?: 'dot' | 'blob'
 }) {
+  const blob = variant === 'blob'
+  const size = blob ? 32 : 20
+  const labelW = blob ? 'sm:w-8' : 'sm:w-5'
   return (
     <div className="flex flex-col gap-4 w-full">
       {/* Dots with connecting line */}
       <div className="relative flex items-center justify-between w-full">
-        <div className="absolute left-[10px] right-[10px] top-1/2 -translate-y-1/2 h-px bg-line" />
+        <div className="absolute top-1/2 -translate-y-1/2 h-px bg-line" style={{ left: size / 2, right: size / 2 }} />
         {[1, 2, 3, 4, 5].map((n) => {
           const selected = value === String(n)
-          return (
+          return blob ? (
+            <button
+              key={n}
+              onClick={() => onChange(String(n))}
+              aria-label={`${n} out of 5`}
+              aria-pressed={selected}
+              className="relative z-10 flex items-center justify-center rounded-full focus:outline-none focus-visible:ring-2 focus-visible:ring-charcoal"
+              style={{ width: 44, height: 44, margin: '-6px', background: 'none', border: 'none', padding: 0, cursor: 'pointer' }}
+            >
+              <ScaleBlob n={n} selected={selected} size={size} />
+            </button>
+          ) : (
             <button
               key={n}
               onClick={() => onChange(String(n))}
@@ -158,11 +197,37 @@ export function DotScale({
 
       {/* Labels */}
       <div className="flex justify-between w-full">
-        {/* Phones: labels start and end at the edges. Wider screens: each label is centred under its end dot (w-5 = the dot's width; the text overflows evenly both sides). */}
-        <span className="font-sans text-[11px] text-muted sm:w-5 sm:flex sm:justify-center sm:whitespace-nowrap">{labels[0]}</span>
-        <span className="font-sans text-[11px] text-muted sm:w-5 sm:flex sm:justify-center sm:whitespace-nowrap">{labels[1]}</span>
+        {/* Phones: labels start and end at the edges. Wider screens: each label is centred under its end dot (sm:w-5 or sm:w-8 = the dot's width; the text overflows evenly both sides). */}
+        <span className={`font-sans text-[11px] text-muted ${labelW} sm:flex sm:justify-center sm:whitespace-nowrap`}>{labels[0]}</span>
+        <span className={`font-sans text-[11px] text-muted ${labelW} sm:flex sm:justify-center sm:whitespace-nowrap`}>{labels[1]}</span>
       </div>
     </div>
+  )
+}
+
+// One answer of the blob scale: a still blob shape (seeded per position, so
+// the five differ but never change), an outline until chosen, then filled
+// with the scale's hue and a little bigger.
+function ScaleBlob({ n, selected, size }: { n: number; selected: boolean; size: number }) {
+  const d = useMemo(() => generateAnimatedBlobPath(22, 22, 15, buildPointMotionProfile(hashSeed(`scale-${n}`), 8), 0.3, 0), [n])
+  const id = `scale-blob-${n}`
+  const hue = CURATED_HUES[1]
+  return (
+    <svg
+      width={size}
+      height={size}
+      viewBox="0 0 44 44"
+      aria-hidden="true"
+      style={{ overflow: 'visible', transform: selected ? 'scale(1.25)' : 'none', transition: 'transform var(--dur-ui) var(--ease)' }}
+    >
+      <defs>
+        <radialGradient id={`${id}-g`} cx="45%" cy="40%" r="70%">
+          {blobGradientStops(hue, true).map((s, i) => <stop key={i} offset={s.offset} stopColor={s.color} stopOpacity={s.opacity} />)}
+        </radialGradient>
+      </defs>
+      <path d={d} fill="#F7F4ED" stroke="#8C8A83" strokeWidth={2.4} style={{ opacity: selected ? 0 : 1, transition: 'opacity var(--dur-ui) var(--ease)' }} />
+      <path d={d} fill={`url(#${id}-g)`} style={{ opacity: selected ? 1 : 0, transition: 'opacity var(--dur-ui) var(--ease)' }} />
+    </svg>
   )
 }
 

@@ -50,6 +50,13 @@ const TOPIC: Record<MiniAssessmentSlug, string> = { discipline: 'Discipline', an
 // steps instead of three, and the close.
 const START_CSS = `
   .sv3 .v3-hero{min-height:min(760px,100svh);padding:96px 24px 104px;}
+  .sv3 .v3-h1 span{font-size:clamp(24px,2.6vw,34px);line-height:1.25;letter-spacing:-0.01em;margin-top:18px;}
+  .sv3-familiar{padding-top:56px;}
+  .sv3-quotes{list-style:none;margin:48px auto 0;padding:0 28px;max-width:720px;background:#fff;border:1px solid #E5E1D5;border-radius:20px;}
+  .sv3-quotes li{display:flex;align-items:center;gap:20px;padding:24px 0;text-align:left;}
+  .sv3-quotes li + li{border-top:1px solid #E5E1D5;}
+  .sv3-quotes .p2-blob{width:44px;height:44px;flex:none;margin:0;}
+  .sv3-quotes p{${css.display4}color:${ink};margin:0;text-wrap:pretty;}
   .sv3-words{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:24px;max-width:860px;margin:64px auto 0;}
   .sv3-word{text-align:center;}
   .sv3-word .p2-blob{width:72px;height:72px;margin:0 auto 20px;}
@@ -64,6 +71,11 @@ const START_CSS = `
   @media(max-width:900px){ .sv3 .tr-steps{grid-template-columns:minmax(0,1fr);} }
   @media(max-width:640px){
     .sv3 .v3-hero{padding:56px 16px 48px;}
+    .sv3 .v3-h1 span{margin-top:12px;}
+    .sv3-familiar{padding-top:32px;}
+    .sv3-quotes{margin-top:32px;padding:0 20px;}
+    .sv3-quotes li{gap:16px;padding:20px 0;}
+    .sv3-quotes .p2-blob{width:36px;height:36px;}
     .sv3-words{gap:8px;margin-top:40px;}
     .sv3-word .p2-blob{width:48px;height:48px;margin:0 auto 12px;}
     .sv3-word strong{font-size:21px;}
@@ -126,20 +138,20 @@ export default function StartV3Client({ slug, angle }: { slug: MiniAssessmentSlu
           </div>
         </section>
 
-        <section className="pv">
+        <section className="pv sv3-familiar">
           <div ref={familiarRef} className="pv-wrap">
             <div className="p2-head">
               <h2 className="pv-in">Sound familiar?</h2>
               <p className="pv-intro pv-in" style={d(100)}>{familiar.subtitle}</p>
             </div>
-            <div className="p2-grid" style={{ marginTop: 56 }}>
+            <ul className="sv3-quotes">
               {familiar.cards.map((c, n) => (
-                <div key={c.title} className="p2-cell pv-in" style={d(200 + n * 90)}>
-                  <MiniBlob hue={hue} seed={`start-${slug}-${n}`} className="p2-blob" blur={3.6} />
+                <li key={c.title} className="pv-in" style={d(200 + n * 90)}>
+                  <MiniBlob hue={hue} seed={`start-${slug}-${n}`} className="p2-blob" blur={1.6} />
                   <p>&ldquo;{c.line}&rdquo;</p>
-                </div>
+                </li>
               ))}
-            </div>
+            </ul>
             <div className="p2-foot pv-in">
               <p className="p2-bridge">
                 This is a personality read, not a diagnosis. Everyone sits somewhere on {lower(label)}, and neither end is wrong.
