@@ -91,6 +91,8 @@ const GROUPS: Group[] = [
       { label: 'Review as insight', href: '/report/lab/loop/insight' },
       { label: 'Review options', href: '/report/lab/review' },
       { label: 'Report options', href: '/report/lab/options' },
+      { label: 'Report, one trait at a time (30 traits)', href: '/report/lab/single' },
+      { label: 'Report, one trait at a time (5 free traits)', href: '/report/lab/single?n=5' },
     ],
   },
 ]
