@@ -55,6 +55,20 @@ function MailMark() {
   )
 }
 
+function CheckMark() {
+  return (
+    <span
+      aria-hidden="true"
+      className="inline-flex items-center justify-center shrink-0"
+      style={{ width: 22, height: 22, borderRadius: 999, background: sage, color: '#fff' }}
+    >
+      <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round">
+        <path d="M5 12.5l4.5 4.5L19 7.5" />
+      </svg>
+    </span>
+  )
+}
+
 // The "check your inbox" step after the email is sent: who it went to,
 // what the link does (`detail`), the caller's own buttons (`actions`), then
 // send it again or use another address.
@@ -73,7 +87,8 @@ export default function EmailLinkSent({
   onChangeEmail: () => void
   actions?: ReactNode
   // 'modal': centred (AuthModal, PaywallModal, the expired-link page).
-  // 'inline': left-aligned, for the home page's welcome-back box.
+  // 'inline': a confirmation strip in place of the email field, for the
+  // home page's welcome-back box.
   variant?: 'modal' | 'inline'
   // Seconds until another link can be asked for (from sendSignInLink).
   waitSeconds?: number
@@ -102,22 +117,40 @@ export default function EmailLinkSent({
   const linkStyle = { background: 'none', border: 'none', padding: 0, minHeight: 44 } as const
 
   return (
-    <div className={inline ? 'text-left' : 'flex flex-col items-center text-center'}>
+    <div
+      className="flex flex-col items-center text-center"
+      style={inline ? { maxWidth: 440, margin: '0 auto', animation: 'ev-fade var(--dur-ui) var(--ease) both' } : undefined}
+    >
       {!inline && <MailMark />}
       {!inline && (
         <p className="font-display font-normal text-display-3 text-charcoal" style={{ marginBottom: 10 }}>
           {heading}
         </p>
       )}
-      <p className="font-sans text-body text-charcoal-soft">
-        We sent a link to{inline ? ' ' : <br />}
-        <span className="font-medium text-charcoal" style={{ overflowWrap: 'anywhere' }}>{email}</span>
-      </p>
-      <p className="font-sans text-ui font-normal text-muted" style={{ marginTop: 8, marginBottom: inline ? 4 : 24, maxWidth: 320 }}>
+      {inline ? (
+        // Sits where the email field was, at the same width, so the
+        // swap reads as "done" in place.
+        <div
+          role="status"
+          className="w-full flex items-center justify-center gap-2.5"
+          style={{ padding: '12px 16px', borderRadius: 10, background: 'rgba(61,107,92,0.1)' }}
+        >
+          <CheckMark />
+          <p className="font-sans text-body text-charcoal-soft" style={{ minWidth: 0 }}>
+            Link sent to <span className="font-medium text-charcoal" style={{ overflowWrap: 'anywhere' }}>{email}</span>
+          </p>
+        </div>
+      ) : (
+        <p className="font-sans text-body text-charcoal-soft">
+          We sent a link to<br />
+          <span className="font-medium text-charcoal" style={{ overflowWrap: 'anywhere' }}>{email}</span>
+        </p>
+      )}
+      <p className="font-sans text-ui font-normal text-muted" style={{ marginTop: inline ? 10 : 8, marginBottom: inline ? 0 : 24, maxWidth: 320 }}>
         {detail}
       </p>
       {actions && <div className="w-full">{actions}</div>}
-      <div className={`flex items-center gap-3 ${inline ? '' : 'justify-center'}`} style={{ marginTop: actions ? 8 : 0 }}>
+      <div className="flex items-center justify-center gap-3" style={{ marginTop: actions ? 8 : 0 }}>
         <button
           type="button"
           onClick={resend}

@@ -848,7 +848,7 @@ export function HeroCta({ welcomeBack, startedUnfinished }: { welcomeBack: boole
           onChangeEmail={() => { setEmailSent(false); setEmail('') }}
         />
       ) : (
-        <div style={{ display:'flex', gap:10, maxWidth:440 }}>
+        <div style={{ display:'flex', gap:10, maxWidth:440, margin:'0 auto' }}>
           <input
             type="email" value={email} onChange={e => setEmail(e.target.value)}
             onKeyDown={e => { if (e.key === 'Enter') handleSendLink() }}
